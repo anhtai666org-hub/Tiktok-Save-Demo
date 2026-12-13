@@ -1,6 +1,8 @@
 import 'package:downloader_app/const/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:downloader_app/widgets/home/video_playback_screen.dart';
 import 'package:hive/hive.dart';
 
 import 'history/file_actions_stub.dart'
@@ -37,6 +39,18 @@ class _MyCardState extends State<MyCard> {
   }
 
   Future<void> _openVideo() async {
+    if (kIsWeb) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => VideoPlaybackScreen(
+          videoUrl: widget.filePath,
+          cover: widget.cover,
+          author: widget.author,
+          title: widget.title,
+        ),
+      ));
+      return;
+    }
     final opened = await fileActions.openSavedFile(widget.filePath);
     if (!mounted) return;
     if (!opened) {
@@ -77,7 +91,7 @@ class _MyCardState extends State<MyCard> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10.0),
+      borderRadius: BorderRadius.circular(18.0),
       child: GestureDetector(
         onLongPress: () => showDialog<void>(
           context: context,
@@ -86,7 +100,7 @@ class _MyCardState extends State<MyCard> {
             shadowColor: AppColors.secondaryBgColor,
             surfaceTintColor: AppColors.secondaryBgColor,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10.0),
+              borderRadius: BorderRadius.circular(18.0),
             ),
             child: Padding(
               padding: const EdgeInsets.all(8.0),
@@ -115,14 +129,20 @@ class _MyCardState extends State<MyCard> {
           ),
         ),
         onTap: _openVideo,
-        child: Card.filled(
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(.42), width: 1.1),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
                 const SizedBox(width: 8),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(5.0),
+                  borderRadius: BorderRadius.circular(12.0),
                   child: SizedBox(
                     width: 80,
                     height: 80,
@@ -145,12 +165,16 @@ class _MyCardState extends State<MyCard> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(widget.author,
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
                       Text(
                         widget.title.length > 65
                             ? widget.title.substring(0, 65)
                             : widget.title,
                         softWrap: true,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -178,7 +202,7 @@ class _MyCardState extends State<MyCard> {
         style: TextButton.styleFrom(
           foregroundColor: AppColors.foreGroundColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(5.0),
+            borderRadius: BorderRadius.circular(12.0),
           ),
         ),
         child: Text(label),
