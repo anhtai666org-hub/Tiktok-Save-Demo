@@ -31,3 +31,5 @@ TikTok and Tikwm can change their endpoints or access rules. The website require
 
 
 Vercel project linked: `tiktok-save-demo`. The Web implementation is currently developed on `feat/flutter-web-vercel`; production remains on `main` until the changes are reviewed and merged.
+
+The CI workflow uses Flutter 3.19.6 to stay compatible with the original FlexColorScheme 7 theme setup.
