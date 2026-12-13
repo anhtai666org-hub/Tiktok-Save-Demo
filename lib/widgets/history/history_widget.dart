@@ -49,11 +49,13 @@ class _HistoryWidgetState extends State<HistoryWidget> {
               ? ValueListenableBuilder(
                   valueListenable: historyBox.listenable(),
                   builder: (context, Box box, _) {
-                    if (box.isEmpty) return _empty(Icons.download_outlined, 'Chưa có video nào được tải');
                     return FutureBuilder<List<Map<String, dynamic>>>(
                       future: SupabaseService.loadDownloads(),
                       builder: (context, cloudSnapshot) {
                         final cloudItems = cloudSnapshot.data ?? [];
+                        if (box.isEmpty && cloudItems.isEmpty) {
+                          return _empty(Icons.download_outlined, 'Chưa có video nào được tải');
+                        }
                         return ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                       itemCount: box.length + cloudItems.length,
