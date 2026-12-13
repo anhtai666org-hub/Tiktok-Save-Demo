@@ -39,10 +39,14 @@ class _AccountDialogState extends State<_AccountDialog> {
     setState(() { _busy = true; _message = null; });
     try {
       if (_register) {
-        await SupabaseService.signUp(email, password);
+        final signedIn = await SupabaseService.signUp(email, password);
         if (!mounted) return;
-        setState(() => _message =
-            'Đã gửi yêu cầu đăng ký. Nếu dự án bật xác minh email, hãy mở email để xác nhận rồi đăng nhập.');
+        if (signedIn) {
+          Navigator.of(context).pop();
+        } else {
+          setState(() => _message =
+              'Yêu cầu tạo tài khoản đã được tiếp nhận. Hãy kiểm tra email để xác minh, sau đó quay lại đăng nhập. Chưa đăng nhập cho đến khi xác minh xong.');
+        }
       } else {
         await SupabaseService.signIn(email, password);
         if (!mounted) return;
@@ -50,7 +54,14 @@ class _AccountDialogState extends State<_AccountDialog> {
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _message = error.toString().replaceFirst('Exception: ', ''));
+        final raw = error.toString().replaceFirst('Exception: ', '');
+        final lower = raw.toLowerCase();
+        setState(() => _message = lower.contains('over_email_send_rate_limit') ||
+                lower.contains('email rate limit')
+            ? 'Supabase đang giới hạn email xác minh. Đừng bấm đăng ký liên tục; chờ một lúc rồi kiểm tra hộp thư và thử lại.'
+            : lower.contains('user already registered')
+                ? 'Email này đã có tài khoản. Hãy chuyển sang Đăng nhập.'
+                : raw);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
