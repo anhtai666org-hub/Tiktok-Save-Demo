@@ -28,3 +28,6 @@ flutter build web --release
 ## Notes
 
 TikTok and Tikwm can change their endpoints or access rules. The website requires the upstream metadata service to remain available. Download links are served by the upstream provider and may open in a new browser tab if the provider does not permit cross-origin downloads.
+
+
+Vercel project linked: `tiktok-save-demo`. The Web implementation is currently developed on `feat/flutter-web-vercel`; production remains on `main` until the changes are reviewed and merged.
