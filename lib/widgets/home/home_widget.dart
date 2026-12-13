@@ -4,6 +4,7 @@ import 'package:downloader_app/widgets/home/result.dart';
 import 'package:downloader_app/widgets/text_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomeWidget extends StatefulWidget {
   const HomeWidget({super.key});
@@ -289,6 +290,40 @@ class _HomeWidgetState extends State<HomeWidget> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 30),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: colors.primary.withOpacity(0.18)),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'CREATED BY NINA',
+                          style: TextStyle(
+                            color: colors.onSurface.withOpacity(0.5),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.8,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _CreatorLink(
+                          label: '@ninavtokervietnam',
+                          subtitle: 'TIKTOK VIỆT NAM',
+                          url: 'https://www.tiktok.com/@ninavtokervietnam',
+                        ),
+                        const SizedBox(height: 8),
+                        _CreatorLink(
+                          label: '@nina_vtoker_nihon',
+                          subtitle: 'TIKTOK NHẬT',
+                          url: 'https://www.tiktok.com/@nina_vtoker_nihon',
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -409,6 +444,58 @@ class _HowItWorks extends StatelessWidget {
             if (i != items.length - 1) const SizedBox(height: 16),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _CreatorLink extends StatelessWidget {
+  const _CreatorLink({
+    required this.label,
+    required this.subtitle,
+    required this.url,
+  });
+
+  final String label;
+  final String subtitle;
+  final String url;
+
+  Future<void> _open() async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: _open,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+        decoration: BoxDecoration(
+          color: colors.primary.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.primary.withOpacity(0.16)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.music_note_rounded, color: colors.primary, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(color: colors.onSurface.withOpacity(0.5), fontSize: 9, letterSpacing: 1)),
+                ],
+              ),
+            ),
+            Icon(Icons.open_in_new_rounded, color: colors.primary, size: 16),
+          ],
+        ),
       ),
     );
   }
