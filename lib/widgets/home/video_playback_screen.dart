@@ -25,6 +25,7 @@ class VideoPlaybackScreen extends StatefulWidget {
   const VideoPlaybackScreen({
     super.key,
     required this.videoUrl,
+    required this.audioUrl,
     required this.cover,
     required this.author,
     required this.title,
