@@ -74,6 +74,10 @@ class _AccountDialogState extends State<_AccountDialog> {
                   Text(user.email ?? 'Đã đăng nhập'),
                   const SizedBox(height: 8),
                   const Text('Lịch sử tài khoản được lưu trên Supabase.'),
+                  if (_message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_message!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                  ],
                 ],
               )
             : Column(
@@ -98,6 +102,13 @@ class _AccountDialogState extends State<_AccountDialog> {
                     decoration: const InputDecoration(labelText: 'Mật khẩu'),
                     onSubmitted: (_) => _busy ? null : _submit(),
                   ),
+                  if (_message != null) ...[
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(_message!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                    ),
+                  ],
                 ],
               ),
       ),
@@ -135,14 +146,6 @@ class _AccountDialogState extends State<_AccountDialog> {
                 : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
           ),
         ],
-        if (_message != null)
-          TextButton(
-            onPressed: () => setState(() {}),
-            child: SizedBox(
-              width: 300,
-              child: Text(_message!, style: const TextStyle(color: Colors.orangeAccent)),
-            ),
-          ),
       ],
     );
   }
