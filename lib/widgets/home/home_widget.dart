@@ -1,15 +1,8 @@
-import 'dart:async';
-import 'dart:developer' as developer;
-
 import 'package:downloader_app/api/tiktok_api.dart';
 import 'package:downloader_app/models/Tiktok.dart';
 import 'package:downloader_app/widgets/home/guide_widget.dart';
 import 'package:downloader_app/widgets/home/result.dart';
 import 'package:downloader_app/widgets/text_field.dart';
-
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/services.dart';
-
 import 'package:flutter/material.dart';
 
 class HomeWidget extends StatefulWidget {
@@ -20,82 +13,59 @@ class HomeWidget extends StatefulWidget {
 }
 
 class _HomeWidgetState extends State<HomeWidget> {
-  // Network connection.
-  ConnectivityResult _connectionStatus = ConnectivityResult.none;
-  final Connectivity _connectivity = Connectivity();
-  late StreamSubscription<ConnectivityResult> _connectivitySubscription;
-
-  // Tiktok api request.
   final tiktokLinkController = TextEditingController();
-  bool isValidUrl = false;
   late final TiktokApiClient tiktokApiClient;
-  late Future<Tiktok?> tiktokInfo;
+  Future<Tiktok?>? tiktokInfo;
+  bool isLoading = false;
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
-
     tiktokApiClient = TiktokApiClient(apiUrl: '');
-    tiktokInfo = tiktokApiClient.fetchTiktokInfo();
-
-    initConnectivity();
-
-    _connectivitySubscription =
-        _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
   }
 
   @override
   void dispose() {
     tiktokLinkController.dispose();
-    _connectivitySubscription.cancel();
     super.dispose();
   }
 
-  // Platform messages are asynchronous, so we initialize in an async method.
-  Future<void> initConnectivity() async {
-    late ConnectivityResult result;
-    // Platform messages may fail, so we use a try/catch PlatformException.
-    try {
-      result = await _connectivity.checkConnectivity();
-    } on PlatformException catch (e) {
-      developer.log('Couldn\'t check connectivity status', error: e);
+  bool _isValidTiktokLink(String url) {
+    final uri = Uri.tryParse(url.trim());
+    return uri != null &&
+        uri.scheme == 'https' &&
+        (uri.host == 'tiktok.com' ||
+            uri.host.endsWith('.tiktok.com'));
+  }
+
+  Future<void> _handleLinkChange(String value) async {
+    if (!_isValidTiktokLink(value)) {
+      setState(() {
+        tiktokInfo = null;
+        isLoading = false;
+        errorMessage = null;
+      });
       return;
     }
 
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) {
-      return Future.value(null);
-    }
-
-    return _updateConnectionStatus(result);
-  }
-
-  Future<void> _updateConnectionStatus(ConnectivityResult result) async {
     setState(() {
-      _connectionStatus = result;
+      tiktokApiClient.apiUrl = value.trim();
+      isLoading = true;
+      errorMessage = null;
+      tiktokInfo = tiktokApiClient.fetchTiktokInfo();
     });
-  }
 
-  bool _isConnectionPresent() {
-    return _connectionStatus.toString() == "ConnectivityResult.wifi" ||
-        _connectionStatus.toString() == "ConnectivityResult.mobile";
-  }
-
-  bool _isValidTiktokLink(String url) {
-    RegExp tiktokUrlRegex =
-        RegExp(r'https:\/\/(www\.|vm\.|vt\.)?tiktok\.com\/.*');
-
-    return tiktokUrlRegex.hasMatch(url);
-  }
-
-  void _handleLinkChange(String value) {
-    if (_isValidTiktokLink(value)) {
+    try {
+      await tiktokInfo;
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        tiktokApiClient.apiUrl = value;
-        tiktokInfo = tiktokApiClient.fetchTiktokInfo();
+        errorMessage =
+            'Could not fetch video information. Check the link or try again.';
       });
+    } finally {
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
@@ -108,47 +78,41 @@ class _HomeWidgetState extends State<HomeWidget> {
         children: [
           MyTextField(
             controller: tiktokLinkController,
-            hintText: "Paste tiktok video link here",
+            hintText: 'Paste tiktok video link here',
             obscureText: false,
             icon: const Icon(Icons.link_outlined),
             borderRadius: 5.0,
-            readOnly: _isConnectionPresent() ? false : true,
-            onChange: (value) => _handleLinkChange(value),
+            onChange: _handleLinkChange,
           ),
-          const SizedBox(
-            height: 20.0,
-          ),
-          FutureBuilder<Tiktok?>(
-            future: tiktokInfo,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(),
+          const SizedBox(height: 20.0),
+          if (isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (errorMessage != null)
+            Center(child: Text(errorMessage!, textAlign: TextAlign.center))
+          else if (tiktokInfo == null)
+            const Expanded(child: GuideWidget())
+          else
+            FutureBuilder<Tiktok?>(
+              future: tiktokInfo,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('Unable to load this TikTok video.'),
+                  );
+                }
+                if (!snapshot.hasData || snapshot.data?.data == null) {
+                  return const Center(child: Text('No video data found.'));
+                }
+                final data = snapshot.data!.data!;
+                return Result(
+                  cover: data.originCover ?? data.cover ?? '',
+                  author: data.author?.nickname ?? 'TikTok creator',
+                  title: data.title ?? '',
+                  play: data.play ?? '',
+                  id: data.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
                 );
-              } else if (snapshot.hasData) {
-                // Final check if.
-                return snapshot.data!.data == null
-                    ? const Center(
-                        child: Text("No video data found."),
-                      )
-                    : Result(
-                        cover: "${snapshot.data!.data?.originCover}",
-                        author: "${snapshot.data!.data?.author?.nickname}",
-                        title: snapshot.data!.data?.title == null
-                            ? ""
-                            : "${snapshot.data!.data?.title}",
-                        play: "${snapshot.data!.data?.play}",
-                        id: "${snapshot.data!.data?.id}",
-                      );
-              } else {
-                return _isConnectionPresent()
-                    ? const GuideWidget()
-                    : const Center(
-                        child: Text("No network."),
-                      );
-              }
-            },
-          ),
+              },
+            ),
         ],
       ),
     );
