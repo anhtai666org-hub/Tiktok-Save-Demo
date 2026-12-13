@@ -21,14 +21,13 @@ class HistoryAdapter extends TypeAdapter<History> {
       author: fields[1] as String,
       title: fields[2] as String,
       filePath: fields[3] as String,
-      createdAt: fields[4] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, History obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.cover)
       ..writeByte(1)
@@ -36,9 +35,7 @@ class HistoryAdapter extends TypeAdapter<History> {
       ..writeByte(2)
       ..write(obj.title)
       ..writeByte(3)
-      ..write(obj.filePath)
-      ..writeByte(4)
-      ..write(obj.createdAt);
+      ..write(obj.filePath);
   }
 
   @override
