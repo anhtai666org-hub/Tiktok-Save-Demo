@@ -75,22 +75,25 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
     });
     if (AppDataService.signedIn) {
-      _remoteSessionId = await AppDataService.saveChat(
-        remoteId: _remoteSessionId,
-        title: title.length > 42 ? title.substring(0, 42) : title,
-        messages: _messages,
-      );
-      await _box.put(_sessionId, {
-        'title': title.length > 42 ? '${title.substring(0, 42)}…' : title,
-        'updatedAt': DateTime.now().millisecondsSinceEpoch,
-        'remoteId': _remoteSessionId,
-        'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
-      });
+      try {
+        _remoteSessionId = await AppDataService.saveChat(
+          remoteId: _remoteSessionId,
+          title: title.length > 42 ? title.substring(0, 42) : title,
+          messages: _messages,
+        );
+        await _box.put(_sessionId, {
+          'title': title.length > 42 ? '${title.substring(0, 42)}…' : title,
+          'updatedAt': DateTime.now().millisecondsSinceEpoch,
+          'remoteId': _remoteSessionId,
+          'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
+        });
+      } catch (_) {}
     }
   }
 
   Future<void> _loadAccountData() async {
     if (!AppDataService.signedIn) return;
+    if (mounted) setState(() => _memory = '');
     try {
       final cloudMemory = await AppDataService.loadMemory();
       if (!mounted) return;
