@@ -8,6 +8,7 @@ class Result extends StatelessWidget {
   final String title;
   final String play;
   final String id;
+  final String originalUrl;
 
   const Result({
     super.key,
@@ -16,6 +17,7 @@ class Result extends StatelessWidget {
     required this.title,
     required this.play,
     required this.id,
+    required this.originalUrl,
   });
 
   @override
@@ -44,6 +46,7 @@ class Result extends StatelessWidget {
                           author: author,
                           title: title,
                           id: id,
+                          originalUrl: originalUrl,
                         ),
                       ),
                     ),
