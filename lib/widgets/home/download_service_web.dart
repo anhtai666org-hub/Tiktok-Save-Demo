@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:html' as html;
 
 typedef DownloadProgressCallback = void Function(double progress);
@@ -14,18 +15,42 @@ Future<String?> downloadVideo(
   try {
     if (url.isEmpty) throw ArgumentError('The video URL is empty.');
 
-    // The browser handles the actual transfer. Cross-origin servers may ignore
-    // the download attribute, in which case the video opens in a new tab.
-    final anchor = html.AnchorElement(href: url)
+    // Fetch the media first, then download a same-origin Blob URL. This avoids
+    // navigating the current page to the remote TikTok CDN URL.
+    final request = html.HttpRequest();
+    request.open('GET', url);
+    request.responseType = 'blob';
+    request.onProgress.listen((event) {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(event.loaded / event.total * 100);
+      }
+    });
+
+    final loaded = request.onLoad.first;
+    final failed = request.onError.first.then((_) {
+      throw StateError('Không thể tải tệp từ máy chủ video (có thể máy chủ chặn CORS).');
+    });
+    request.send();
+    await Future.any([loaded, failed]);
+
+    if (request.status == null || request.status! < 200 || request.status! >= 300) {
+      throw StateError('Máy chủ video trả về mã HTTP ${request.status}.');
+    }
+
+    final blob = request.response as html.Blob;
+    final objectUrl = html.Url.createObjectUrlFromBlob(blob);
+    final anchor = html.AnchorElement(href: objectUrl)
       ..download = filename
-      ..target = '_blank'
-      ..rel = 'noopener';
+      ..style.display = 'none';
     html.document.body?.append(anchor);
     anchor.click();
     anchor.remove();
 
     onProgress(100);
     onComplete(url);
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      html.Url.revokeObjectUrl(objectUrl);
+    });
     return url;
   } catch (error) {
     onError(error);
