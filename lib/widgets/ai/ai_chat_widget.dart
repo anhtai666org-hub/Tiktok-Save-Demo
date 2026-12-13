@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+import 'package:downloader_app/services/supabase_service.dart';
 
 class AiChatWidget extends StatefulWidget {
   const AiChatWidget({super.key});
@@ -24,6 +26,39 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     _box = Hive.box('chatHistoryBox');
     _memory = (_box.get('_memory') ?? '').toString();
     _restoreLatest();
+    _restoreCloudData();
+  }
+
+  Future<void> _restoreCloudData() async {
+    try {
+      final cloudMemory = await SupabaseService.loadMemory();
+      if (cloudMemory.isNotEmpty) {
+        _memory = cloudMemory;
+        await _box.put('_memory', _memory);
+      }
+      final cloudChats = await SupabaseService.loadChats();
+      for (final chat in cloudChats) {
+        final id = chat['id']?.toString();
+        if (id == null || id.isEmpty || _box.containsKey(id)) continue;
+        final updated = DateTime.tryParse(chat['updated_at']?.toString() ?? '')
+            ?? DateTime.now();
+        await _box.put(id, {
+          'title': chat['title'] ?? 'Cuộc trò chuyện mới',
+          'updatedAt': updated.millisecondsSinceEpoch,
+          'messages': (chat['messages'] as List? ?? []).map((message) => {
+            'role': (message['role'] ?? 'user').toString(),
+            'text': (message['text'] ?? '').toString(),
+          }).toList(),
+        });
+      }
+      if (mounted && _messages.isEmpty) {
+        _messages.clear();
+        _restoreLatest();
+        setState(() {});
+      }
+    } catch (_) {
+      // Cloud restore is best-effort; local chat remains available.
+    }
   }
 
   void _restoreLatest() {
@@ -49,17 +84,31 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       orElse: () => {'text': 'Cuộc trò chuyện mới'},
     );
     final title = (firstUser['text'] ?? 'Cuộc trò chuyện mới').replaceAll('\n', ' ');
+    if (!_sessionId!.contains('-')) _sessionId = const Uuid().v4();
+    final updatedAt = DateTime.now();
+    final savedTitle = title.length > 42 ? '${title.substring(0, 42)}…' : title;
+    final savedMessages = _messages.map((m) => Map<String, String>.from(m)).toList();
     await _box.put(_sessionId, {
-      'title': title.length > 42 ? '${title.substring(0, 42)}…' : title,
-      'updatedAt': DateTime.now().millisecondsSinceEpoch,
-      'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
+      'title': savedTitle,
+      'updatedAt': updatedAt.millisecondsSinceEpoch,
+      'messages': savedMessages,
     });
+    try {
+      await SupabaseService.saveChat(
+        id: _sessionId!,
+        title: savedTitle,
+        messages: savedMessages,
+        updatedAt: updatedAt,
+      );
+    } catch (_) {
+      // Local history remains saved if cloud sync fails.
+    }
   }
 
   Future<void> _sendMessage() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _isSending) return;
-    _sessionId ??= DateTime.now().microsecondsSinceEpoch.toString();
+    _sessionId ??= const Uuid().v4();
     setState(() {
       _messages.add({'role': 'user', 'text': text});
       _isSending = true;
@@ -93,7 +142,10 @@ class _AiChatWidgetState extends State<AiChatWidget> {
           _memory = data['memory'] as String;
         }
       });
-      if (_memory.isNotEmpty) await _box.put('_memory', _memory);
+      if (_memory.isNotEmpty) {
+        await _box.put('_memory', _memory);
+        try { await SupabaseService.saveMemory(_memory); } catch (_) {}
+      }
       await _saveChat();
       _scrollToBottom();
     } catch (error) {
