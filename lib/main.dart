@@ -2,6 +2,7 @@ import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/screens/main_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:downloader_app/services/supabase_service.dart';
 import 'package:hive_flutter/adapters.dart';
 
 Future<void> main() async {
@@ -12,6 +13,12 @@ Future<void> main() async {
   }
   await Hive.openBox('historyBox');
   await Hive.openBox('chatHistoryBox');
+  try {
+    await SupabaseService.initialize();
+    await SupabaseService.ensureGuestSession();
+  } catch (error) {
+    // Keep local app features available if cloud auth is temporarily unavailable.
+  }
   runApp(const MyApp());
 }
 
