@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import 'package:video_player/video_player.dart';
 
+import 'open_original_stub.dart'
+    if (dart.library.html) 'open_original_web.dart' as originalVideo;
+
 import 'download_service_stub.dart'
     if (dart.library.io) 'download_service_io.dart'
     if (dart.library.html) 'download_service_web.dart' as downloader;
@@ -241,12 +244,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
                     SizedBox(
                       height: 50,
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          // Open the source TikTok page without replacing this app screen.
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => _OriginalVideoPage(url: widget.originalUrl),
-                          ));
-                        },
+                        onPressed: () => originalVideo.openOriginalVideo(widget.originalUrl),
                         icon: const Icon(Icons.open_in_new_rounded),
                         label: const Text('XEM VIDEO GỐC',
                             style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
@@ -277,32 +275,3 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
   }
 }
 
-class _OriginalVideoPage extends StatelessWidget {
-  final String url;
-  const _OriginalVideoPage({required this.url});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('VIDEO GỐC'),
-        actions: [
-          IconButton(
-            tooltip: 'Mở liên kết TikTok',
-            icon: const Icon(Icons.open_in_browser_rounded),
-            onPressed: () {
-              // The source page is shown inside this navigation route.
-              Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: SelectableText(url, textAlign: TextAlign.center),
-        ),
-      ),
-    );
-  }
-}
