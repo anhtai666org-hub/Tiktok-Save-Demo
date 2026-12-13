@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
@@ -94,7 +95,7 @@ class SupabaseService {
     for (final value in chats) {
       final row = Map<String, dynamic>.from(value as Map);
       await db.from('app_chat_sessions').upsert({
-        'id': row['id'],
+        'id': const Uuid().v4(),
         'user_id': currentUser!.id,
         'title': row['title'] ?? 'Cuộc trò chuyện mới',
         'messages': row['messages'] ?? [],
