@@ -1,3 +1,4 @@
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
@@ -5,38 +6,99 @@ class SupabaseService {
 
   static const String projectUrl = 'https://fdiguhurmkosjyvobjeo.supabase.co';
   static const String publishableKey = 'sb_publishable_CwdtVmhXb70NNqCHb962Qw_LLYzAqwM';
+  static SupabaseClient? _client;
 
   static Future<void> initialize() async {
-    await Supabase.initialize(
-      url: projectUrl,
-      anonKey: publishableKey,
-    );
+    await Supabase.initialize(url: projectUrl, anonKey: publishableKey);
+    _client = Supabase.instance.client;
   }
 
-  static SupabaseClient get client => Supabase.instance.client;
-  static User? get currentUser => client.auth.currentUser;
+  static SupabaseClient? get _db => _client;
+  static User? get currentUser => _db?.auth.currentUser;
   static bool get isSignedIn => currentUser != null && currentUser!.isAnonymous == false;
   static bool get isGuest => currentUser?.isAnonymous ?? false;
 
   static Future<void> ensureGuestSession() async {
-    if (currentUser == null) {
-      await client.auth.signInAnonymously();
+    final db = _db;
+    if (db != null && db.auth.currentUser == null) {
+      await db.auth.signInAnonymously();
     }
   }
 
+  static Future<void> _captureGuestData() async {
+    final db = _db;
+    if (db == null || !isGuest) return;
+    final box = Hive.box('guestTransferBox');
+    if (box.containsKey('payload')) return;
+    final downloads = await db.from('app_download_history').select();
+    final chats = await db.from('app_chat_sessions').select();
+    final memoryRow = await db.from('app_ai_memories').select('memory').maybeSingle();
+    await box.put('payload', {
+      'downloads': downloads,
+      'chats': chats,
+      'memory': memoryRow?['memory']?.toString() ?? '',
+    });
+  }
+
+  static Future<void> completePendingGuestTransfer() async {
+    final db = _db;
+    if (db == null || !isSignedIn) return;
+    final box = Hive.box('guestTransferBox');
+    final payload = box.get('payload');
+    if (payload is! Map) return;
+
+    final downloads = (payload['downloads'] as List? ?? []);
+    for (final value in downloads) {
+      final row = Map<String, dynamic>.from(value as Map);
+      await db.from('app_download_history').insert({
+        'user_id': currentUser!.id,
+        'video_id': row['video_id'],
+        'source_url': row['source_url'],
+        'cover_url': row['cover_url'],
+        'author': row['author'],
+        'title': row['title'],
+        'media_type': row['media_type'] ?? 'video',
+      });
+    }
+
+    final chats = (payload['chats'] as List? ?? []);
+    for (final value in chats) {
+      final row = Map<String, dynamic>.from(value as Map);
+      await db.from('app_chat_sessions').upsert({
+        'id': row['id'],
+        'user_id': currentUser!.id,
+        'title': row['title'] ?? 'Cuộc trò chuyện mới',
+        'messages': row['messages'] ?? [],
+        'created_at': row['created_at'],
+        'updated_at': row['updated_at'],
+      });
+    }
+
+    final memory = (payload['memory'] ?? '').toString();
+    if (memory.isNotEmpty) await saveMemory(memory);
+    await box.delete('payload');
+  }
+
   static Future<void> signUp(String email, String password) async {
-    await client.auth.signUp(email: email.trim(), password: password);
+    final db = _db;
+    if (db == null) throw Exception('Cloud chưa sẵn sàng.');
+    await _captureGuestData();
+    await db.auth.signUp(email: email.trim(), password: password);
+    await completePendingGuestTransfer();
   }
 
   static Future<void> signIn(String email, String password) async {
-    await client.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
-    );
+    final db = _db;
+    if (db == null) throw Exception('Cloud chưa sẵn sàng.');
+    await _captureGuestData();
+    await db.auth.signInWithPassword(email: email.trim(), password: password);
+    await completePendingGuestTransfer();
   }
 
   static Future<void> signOutToGuest() async {
-    await client.auth.signOut();
+    final db = _db;
+    if (db == null) return;
+    await db.auth.signOut();
     await ensureGuestSession();
   }
 
@@ -48,9 +110,11 @@ class SupabaseService {
     required String title,
     String mediaType = 'video',
   }) async {
-    if (sourceUrl.isEmpty || currentUser == null) return;
-    await client.from('app_download_history').insert({
-      'user_id': currentUser!.id,
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || sourceUrl.isEmpty) return;
+    await db.from('app_download_history').insert({
+      'user_id': user.id,
       'video_id': videoId,
       'source_url': sourceUrl,
       'cover_url': coverUrl,
@@ -60,15 +124,25 @@ class SupabaseService {
     });
   }
 
+  static Future<List<Map<String, dynamic>>> loadDownloads() async {
+    final db = _db;
+    if (db == null || currentUser == null) return [];
+    final rows = await db.from('app_download_history')
+        .select('id,video_id,source_url,cover_url,author,title,media_type,created_at')
+        .order('created_at', ascending: false);
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
   static Future<void> saveChat({
     required String id,
     required String title,
     required List<Map<String, String>> messages,
     required DateTime updatedAt,
   }) async {
+    final db = _db;
     final user = currentUser;
-    if (user == null) return;
-    await client.from('app_chat_sessions').upsert({
+    if (db == null || user == null) return;
+    await db.from('app_chat_sessions').upsert({
       'id': id,
       'user_id': user.id,
       'title': title,
@@ -78,20 +152,19 @@ class SupabaseService {
   }
 
   static Future<List<Map<String, dynamic>>> loadChats() async {
-    if (currentUser == null) return [];
-    final rows = await client
-        .from('app_chat_sessions')
+    final db = _db;
+    if (db == null || currentUser == null) return [];
+    final rows = await db.from('app_chat_sessions')
         .select('id,title,messages,created_at,updated_at')
         .order('updated_at', ascending: false);
-    return (rows as List)
-        .map((row) => Map<String, dynamic>.from(row as Map))
-        .toList();
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
   static Future<void> saveMemory(String memory) async {
+    final db = _db;
     final user = currentUser;
-    if (user == null) return;
-    await client.from('app_ai_memories').upsert({
+    if (db == null || user == null) return;
+    await db.from('app_ai_memories').upsert({
       'user_id': user.id,
       'memory': memory,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -99,11 +172,9 @@ class SupabaseService {
   }
 
   static Future<String> loadMemory() async {
-    if (currentUser == null) return '';
-    final row = await client
-        .from('app_ai_memories')
-        .select('memory')
-        .maybeSingle();
+    final db = _db;
+    if (db == null || currentUser == null) return '';
+    final row = await db.from('app_ai_memories').select('memory').maybeSingle();
     return (row?['memory'] ?? '').toString();
   }
 }
