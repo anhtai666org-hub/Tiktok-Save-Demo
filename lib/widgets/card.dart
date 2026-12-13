@@ -44,6 +44,7 @@ class _MyCardState extends State<MyCard> {
       Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => VideoPlaybackScreen(
           videoUrl: widget.filePath,
+          audioUrl: '',
           cover: widget.cover,
           author: widget.author,
           title: widget.title,
