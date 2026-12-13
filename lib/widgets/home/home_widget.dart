@@ -18,6 +18,7 @@ class _HomeWidgetState extends State<HomeWidget> {
   bool isLoading = false;
   String? errorMessage;
   bool hasRequested = false;
+  bool hasAnalyzed = false;
 
   @override
   void initState() {
@@ -46,6 +47,7 @@ class _HomeWidgetState extends State<HomeWidget> {
         errorMessage = 'Link TikTok không hợp lệ. Hãy kiểm tra lại đường dẫn.';
         tiktokInfo = null;
         hasRequested = false;
+        hasAnalyzed = false;
       });
       return;
     }
@@ -58,6 +60,7 @@ class _HomeWidgetState extends State<HomeWidget> {
       isLoading = true;
       errorMessage = null;
       hasRequested = true;
+      hasAnalyzed = false;
       tiktokInfo = request;
     });
 
@@ -68,6 +71,8 @@ class _HomeWidgetState extends State<HomeWidget> {
         setState(() {
           errorMessage = 'Không tìm thấy dữ liệu video. Hãy thử một liên kết khác.';
         });
+      } else {
+        setState(() => hasAnalyzed = true);
       }
     } catch (_) {
       if (!mounted) return;
@@ -80,10 +85,11 @@ class _HomeWidgetState extends State<HomeWidget> {
   }
 
   void _onLinkChanged(String value) {
-    if (errorMessage != null || hasRequested) {
+    if (hasRequested || hasAnalyzed || errorMessage != null) {
       setState(() {
         errorMessage = null;
         hasRequested = false;
+        hasAnalyzed = false;
         tiktokInfo = null;
       });
     }
@@ -93,6 +99,8 @@ class _HomeWidgetState extends State<HomeWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final linkIsValid = _isValidTiktokLink(tiktokLinkController.text);
+    final canAnalyze = linkIsValid && !isLoading && !hasAnalyzed;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -185,7 +193,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                         SizedBox(
                           height: 52,
                           child: FilledButton.icon(
-                            onPressed: isLoading ? null : _fetchVideo,
+                            onPressed: canAnalyze ? _fetchVideo : null,
                             icon: isLoading
                                 ? const SizedBox(
                                     width: 17,
@@ -197,15 +205,15 @@ class _HomeWidgetState extends State<HomeWidget> {
                                   )
                                 : const Icon(Icons.search_rounded),
                             label: Text(
-                              isLoading ? 'ĐANG PHÂN TÍCH...' : 'PHÂN TÍCH VIDEO',
+                              isLoading ? 'ĐANG PHÂN TÍCH...' : hasAnalyzed ? 'ĐÃ PHÂN TÍCH XONG' : 'PHÂN TÍCH VIDEO',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.7,
                               ),
                             ),
                             style: FilledButton.styleFrom(
-                              backgroundColor: colors.primary,
-                              foregroundColor: Colors.black,
+                              backgroundColor: canAnalyze || isLoading ? colors.primary : const Color(0xFF343A3A),
+                              foregroundColor: canAnalyze || isLoading ? Colors.black : Colors.white54,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(13),
                               ),
