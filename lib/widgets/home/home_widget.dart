@@ -85,14 +85,12 @@ class _HomeWidgetState extends State<HomeWidget> {
   }
 
   void _onLinkChanged(String value) {
-    if (hasRequested || hasAnalyzed || errorMessage != null) {
-      setState(() {
-        errorMessage = null;
-        hasRequested = false;
-        hasAnalyzed = false;
-        tiktokInfo = null;
-      });
-    }
+    setState(() {
+      errorMessage = null;
+      hasRequested = false;
+      hasAnalyzed = false;
+      tiktokInfo = null;
+    });
   }
 
   @override
@@ -185,6 +183,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                           controller: tiktokLinkController,
                           hintText: 'Dán liên kết TikTok tại đây...',
                           obscureText: false,
+                          readOnly: isLoading,
                           icon: const Icon(Icons.link_rounded),
                           borderRadius: 13,
                           onChange: _onLinkChanged,
