@@ -3,9 +3,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
-import 'file_actions_stub.dart'
-    if (dart.library.io) 'file_actions_io.dart'
-    if (dart.library.html) 'file_actions_web.dart' as fileActions;
+import 'history/file_actions_stub.dart'
+    if (dart.library.io) 'history/file_actions_io.dart'
+    if (dart.library.html) 'history/file_actions_web.dart' as fileActions;
 
 class MyCard extends StatefulWidget {
   final String cover;
