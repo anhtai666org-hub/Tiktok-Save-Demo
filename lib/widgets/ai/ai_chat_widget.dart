@@ -127,6 +127,8 @@ class _AiChatWidgetState extends State<AiChatWidget> {
         body: jsonEncode({
           'messages': recent,
           'memory': _memory,
+          'accountName': (SupabaseService.currentUser?.userMetadata?['name'] ??
+              SupabaseService.currentUser?.email?.split('@').first ?? 'bạn').toString(),
           'messageCount': _messages.where((m) => m['role'] == 'user').length,
         }),
       ).timeout(const Duration(seconds: 60));
@@ -252,7 +254,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('AI Assistant', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   SizedBox(height: 2),
-                  Text('Gemini Flash-Lite • Có trí nhớ', style: TextStyle(fontSize: 10, color: Colors.white54)),
+                  Text('Mia 5.6 Beta - Lite • Có trí nhớ', style: TextStyle(fontSize: 10, color: Colors.white54)),
                 ]),
               ),
               IconButton(tooltip: 'Lịch sử chat', onPressed: _showChats,
