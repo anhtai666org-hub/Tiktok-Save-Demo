@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:downloader_app/services/app_data_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AiChatWidget extends StatefulWidget {
   const AiChatWidget({super.key});
@@ -19,6 +21,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   String? _remoteSessionId;
   String _memory = '';
   bool _isSending = false;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
@@ -28,6 +31,17 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     _memory = savedMemory is Map ? (savedMemory['summary'] ?? '').toString() : (savedMemory ?? '').toString();
     _restoreLatest();
     _loadAccountData();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn) {
+        _loadAccountData();
+      } else if (state.event == AuthChangeEvent.signedOut && mounted) {
+        final guestMemory = _box.get('_memory');
+        setState(() {
+          _memory = guestMemory is Map ? (guestMemory['summary'] ?? '').toString() : '';
+          _remoteSessionId = null;
+        });
+      }
+    });
   }
 
   void _restoreLatest() {
@@ -248,6 +262,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
