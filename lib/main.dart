@@ -17,12 +17,16 @@ Future<void> main() async {
   await Hive.openBox('appMetaBox');
   try {
     await SupabaseService.initialize();
+  } catch (_) {
+    // Keep local app features available if Supabase cannot initialize.
+  }
+  try {
     await SupabaseService.ensureGuestSession();
     await SupabaseService.completePendingGuestTransfer();
-    await SupabaseService.clearExpiredGuestLocalData();
-  } catch (error) {
-    // Keep local app features available if cloud auth is temporarily unavailable.
+  } catch (_) {
+    // Anonymous sign-in may need to be enabled in the Supabase dashboard.
   }
+  await SupabaseService.clearExpiredGuestLocalData();
   runApp(const MyApp());
 }
 
