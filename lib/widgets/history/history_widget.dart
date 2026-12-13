@@ -94,17 +94,19 @@ class _HistoryWidgetState extends State<HistoryWidget> {
               : ValueListenableBuilder(
                   valueListenable: chatHistoryBox.listenable(),
                   builder: (context, Box box, _) {
-                    final sessions = box.values
-                        .whereType<Map>()
+                    final sessions = box.toMap().entries
+                        .where((entry) => entry.key != '_memory' && entry.value is Map)
                         .toList()
-                      ..sort((a, b) => (b['updatedAt'] ?? 0).compareTo(a['updatedAt'] ?? 0));
+                      ..sort((a, b) => ((b.value as Map)['updatedAt'] ?? 0)
+                          .compareTo((a.value as Map)['updatedAt'] ?? 0));
                     if (sessions.isEmpty) return _empty(Icons.forum_outlined, 'Chưa có cuộc trò chuyện nào');
                     return ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                       itemCount: sessions.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
-                        final session = sessions[index];
+                        final entry = sessions[index];
+                        final session = entry.value as Map;
                         final messages = (session['messages'] as List?) ?? [];
                         final last = messages.isEmpty ? 'Chưa có tin nhắn' : (messages.last['text'] ?? '').toString();
                         return Material(
@@ -123,7 +125,23 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                             ),
                             subtitle: Text(last, maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+                            trailing: PopupMenuButton<String>(
+                              tooltip: 'Tùy chọn lịch sử',
+                              color: const Color(0xFF101419),
+                              icon: const Icon(Icons.more_vert, color: Colors.white70),
+                              onSelected: (action) {
+                                if (action == 'rename') _renameChat(entry.key.toString(), session);
+                                if (action == 'delete') _deleteChat(entry.key.toString());
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Row(children: [
+                                  Icon(Icons.edit_outlined, size: 18), SizedBox(width: 9), Text('Đổi tên'),
+                                ])),
+                                PopupMenuItem(value: 'delete', child: Row(children: [
+                                  Icon(Icons.delete_outline, size: 18, color: Colors.redAccent), SizedBox(width: 9), Text('Xóa lịch sử'),
+                                ])),
+                              ],
+                            ),
                             onTap: () => _showConversation(context, session),
                           ),
                         );
@@ -176,14 +194,93 @@ class _HistoryWidgetState extends State<HistoryWidget> {
     ),
   );
 
+  Future<void> _renameChat(String key, Map session) async {
+    final controller = TextEditingController(text: (session['title'] ?? '').toString());
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF08090D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFF8BFFB0), width: 1),
+        ),
+        title: const Text('Đổi tên cuộc trò chuyện'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(
+            hintText: 'Nhập tên mới',
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF3A604A)),
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF8BFFB0)),
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+            ),
+          ),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Hủy')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.trim().isEmpty) return;
+    final updated = Map<String, dynamic>.from(session)
+      ..['title'] = title.trim()
+      ..['updatedAt'] = DateTime.now().millisecondsSinceEpoch;
+    await chatHistoryBox.put(key, updated);
+    try {
+      await SupabaseService.renameChat(id: key, title: title.trim());
+    } catch (_) {}
+  }
+
+  Future<void> _deleteChat(String key) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF08090D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFF8BFFB0), width: 1),
+        ),
+        title: const Text('Xóa cuộc trò chuyện?'),
+        content: const Text('Lịch sử này sẽ bị xóa khỏi thiết bị và tài khoản đã đồng bộ.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Hủy')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await chatHistoryBox.delete(key);
+    try {
+      await SupabaseService.deleteChat(key);
+    } catch (_) {}
+  }
+
   void _showConversation(BuildContext context, Map session) {
     final messages = (session['messages'] as List?) ?? [];
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF171C24),
+        backgroundColor: const Color(0xFF08090D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: Color(0xFF8BFFB0), width: 1),
+        ),
         title: Text((session['title'] ?? 'Chat AI').toString(),
-            style: const TextStyle(fontSize: 16)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 420,
           child: ConstrainedBox(
