@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/widgets/download_progress.dart';
+import 'package:downloader_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import 'package:video_player/video_player.dart';
@@ -109,6 +110,17 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           title: widget.title,
           filePath: path,
         ));
+        try {
+          await SupabaseService.saveDownload(
+            sourceUrl: widget.originalUrl,
+            videoId: widget.id,
+            coverUrl: widget.cover,
+            author: widget.author,
+            title: widget.title,
+          );
+        } catch (_) {
+          // Keep the completed local download even if cloud sync is unavailable.
+        }
         if (mounted) {
           setState(() {
             _isDownloading = false;
