@@ -18,6 +18,35 @@ class SupabaseService {
   static bool get isSignedIn => currentUser != null && currentUser!.isAnonymous == false;
   static bool get isGuest => currentUser?.isAnonymous ?? false;
 
+  static Future<void> touchGuestLocalExpiry() async {
+    final box = Hive.box('appMetaBox');
+    if (isSignedIn) {
+      await box.delete('guestLocalExpiresAt');
+    } else {
+      await box.put('guestLocalExpiresAt', DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch);
+    }
+  }
+
+  static Future<void> clearExpiredGuestLocalData() async {
+    final meta = Hive.box('appMetaBox');
+    if (isSignedIn) {
+      await meta.delete('guestLocalExpiresAt');
+      return;
+    }
+    final expiry = meta.get('guestLocalExpiresAt');
+    if (expiry == null) {
+      if (Hive.box('historyBox').isNotEmpty || Hive.box('chatHistoryBox').isNotEmpty) {
+        await touchGuestLocalExpiry();
+      }
+      return;
+    }
+    if (DateTime.now().millisecondsSinceEpoch >= (expiry as num).toInt()) {
+      await Hive.box('historyBox').clear();
+      await Hive.box('chatHistoryBox').clear();
+      await meta.delete('guestLocalExpiresAt');
+    }
+  }
+
   static Future<void> ensureGuestSession() async {
     final db = _db;
     if (db != null && db.auth.currentUser == null) {
@@ -85,6 +114,7 @@ class SupabaseService {
     await _captureGuestData();
     await db.auth.signUp(email: email.trim(), password: password);
     await completePendingGuestTransfer();
+    if (isSignedIn) await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
   }
 
   static Future<void> signIn(String email, String password) async {
@@ -93,13 +123,17 @@ class SupabaseService {
     await _captureGuestData();
     await db.auth.signInWithPassword(email: email.trim(), password: password);
     await completePendingGuestTransfer();
+    await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
   }
 
   static Future<void> signOutToGuest() async {
     final db = _db;
     if (db == null) return;
+    await Hive.box('historyBox').clear();
+    await Hive.box('chatHistoryBox').clear();
     await db.auth.signOut();
     await ensureGuestSession();
+    await touchGuestLocalExpiry();
   }
 
   static Future<void> saveDownload({
