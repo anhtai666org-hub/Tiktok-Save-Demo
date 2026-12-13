@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:downloader_app/services/app_data_service.dart';
 import 'package:http/http.dart' as http;
 
 class AiChatWidget extends StatefulWidget {
@@ -15,6 +16,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   late final Box _box;
   final List<Map<String, String>> _messages = [];
   String? _sessionId;
+  String? _remoteSessionId;
   String _memory = '';
   bool _isSending = false;
 
@@ -22,8 +24,10 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   void initState() {
     super.initState();
     _box = Hive.box('chatHistoryBox');
-    _memory = (_box.get('_memory') ?? '').toString();
+    final savedMemory = _box.get('_memory');
+    _memory = savedMemory is Map ? (savedMemory['summary'] ?? '').toString() : (savedMemory ?? '').toString();
     _restoreLatest();
+    _loadAccountData();
   }
 
   void _restoreLatest() {
@@ -35,6 +39,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     if (entries.isEmpty) return;
     final entry = entries.first;
     _sessionId = entry.key.toString();
+    _remoteSessionId = (entry.value as Map)['remoteId']?.toString();
     final saved = (entry.value as Map)['messages'] as List? ?? [];
     _messages.addAll(saved.map((m) => {
       'role': (m['role'] ?? 'user').toString(),
@@ -52,8 +57,44 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     await _box.put(_sessionId, {
       'title': title.length > 42 ? '${title.substring(0, 42)}…' : title,
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      'remoteId': _remoteSessionId,
       'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
     });
+    if (AppDataService.signedIn) {
+      _remoteSessionId = await AppDataService.saveChat(
+        remoteId: _remoteSessionId,
+        title: title.length > 42 ? title.substring(0, 42) : title,
+        messages: _messages,
+      );
+      await _box.put(_sessionId, {
+        'title': title.length > 42 ? '${title.substring(0, 42)}…' : title,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+        'remoteId': _remoteSessionId,
+        'messages': _messages.map((m) => Map<String, String>.from(m)).toList(),
+      });
+    }
+  }
+
+  Future<void> _loadAccountData() async {
+    if (!AppDataService.signedIn) return;
+    try {
+      final cloudMemory = await AppDataService.loadMemory();
+      if (!mounted) return;
+      if (cloudMemory.isNotEmpty) setState(() => _memory = cloudMemory);
+      final sessions = await AppDataService.loadChats();
+      if (!mounted || sessions.isEmpty || _messages.isNotEmpty) return;
+      final session = sessions.first;
+      final saved = (session['messages'] as List?) ?? [];
+      setState(() {
+        _remoteSessionId = session['id']?.toString();
+        _sessionId = 'cloud-$_remoteSessionId';
+        _messages.addAll(saved.map((m) => {
+          'role': (m['role'] ?? 'user').toString(),
+          'text': (m['text'] ?? '').toString(),
+        }));
+      });
+      _scrollToBottom();
+    } catch (_) {}
   }
 
   Future<void> _sendMessage() async {
@@ -93,7 +134,16 @@ class _AiChatWidgetState extends State<AiChatWidget> {
           _memory = data['memory'] as String;
         }
       });
-      if (_memory.isNotEmpty) await _box.put('_memory', _memory);
+      if (_memory.isNotEmpty) {
+        if (AppDataService.signedIn) {
+          await AppDataService.saveMemory(_memory);
+        } else {
+          await _box.put('_memory', {
+            'summary': _memory,
+            'updatedAt': DateTime.now().millisecondsSinceEpoch,
+          });
+        }
+      }
       await _saveChat();
       _scrollToBottom();
     } catch (error) {
@@ -112,10 +162,12 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     setState(() {
       _messages.clear();
       _sessionId = null;
+      _remoteSessionId = null;
     });
   }
 
-  void _showChats() {
+  Future<void> _showChats() async {
+    final cloudSessions = AppDataService.signedIn ? await AppDataService.loadChats() : <Map<String, dynamic>>[];
     final sessions = _box.toMap().entries
         .where((e) => e.key != '_memory' && e.value is Map)
         .toList()
@@ -141,6 +193,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                   final saved = ((entry.value as Map)['messages'] as List?) ?? [];
                   setState(() {
                     _sessionId = entry.key.toString();
+                    _remoteSessionId = (entry.value as Map)['remoteId']?.toString();
                     _messages
                       ..clear()
                       ..addAll(saved.map((m) => {
@@ -152,7 +205,27 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                   _scrollToBottom();
                 },
               ),
-            if (sessions.isEmpty)
+            for (final entry in cloudSessions)
+              ListTile(
+                leading: const Icon(Icons.cloud_done_outlined, color: Color(0xFF8BFFB0)),
+                title: Text((entry['title'] ?? 'Chat AI').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () {
+                  final saved = (entry['messages'] as List?) ?? [];
+                  setState(() {
+                    _remoteSessionId = entry['id']?.toString();
+                    _sessionId = 'cloud-$_remoteSessionId';
+                    _messages
+                      ..clear()
+                      ..addAll(saved.map((m) => {
+                        'role': (m['role'] ?? 'user').toString(),
+                        'text': (m['text'] ?? '').toString(),
+                      }));
+                  });
+                  Navigator.pop(context);
+                  _scrollToBottom();
+                },
+              ),
+            if (sessions.isEmpty && cloudSessions.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(22),
                 child: Text('Chưa có lịch sử chat.', textAlign: TextAlign.center,
