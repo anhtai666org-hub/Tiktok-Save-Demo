@@ -44,6 +44,7 @@ class Result extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => VideoPlaybackScreen(
                           videoUrl: play,
+                          audioUrl: audioUrl,
                           cover: cover,
                           author: author,
                           title: title,
