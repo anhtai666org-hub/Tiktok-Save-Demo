@@ -110,8 +110,11 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                         final messages = (session['messages'] as List?) ?? [];
                         final last = messages.isEmpty ? 'Chưa có tin nhắn' : (messages.last['text'] ?? '').toString();
                         return Material(
-                          color: const Color(0xFF171C24),
-                          borderRadius: BorderRadius.circular(14),
+                          color: const Color(0xFF101419),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: const BorderSide(color: Color(0xFF315B43)),
+                          ),
                           child: ListTile(
                             leading: const CircleAvatar(
                               backgroundColor: Color(0x1F8BFFB0),
