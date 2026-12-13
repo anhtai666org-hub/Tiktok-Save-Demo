@@ -14,10 +14,12 @@ Future<void> main() async {
   await Hive.openBox('historyBox');
   await Hive.openBox('chatHistoryBox');
   await Hive.openBox('guestTransferBox');
+  await Hive.openBox('appMetaBox');
   try {
     await SupabaseService.initialize();
     await SupabaseService.ensureGuestSession();
     await SupabaseService.completePendingGuestTransfer();
+    await SupabaseService.clearExpiredGuestLocalData();
   } catch (error) {
     // Keep local app features available if cloud auth is temporarily unavailable.
   }
