@@ -47,9 +47,6 @@ class _AccountDialogState extends State<_AccountDialog> {
         await SupabaseService.signIn(email, password);
         if (!mounted) return;
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đăng nhập thành công.')),
-        );
       }
     } catch (error) {
       if (mounted) {
