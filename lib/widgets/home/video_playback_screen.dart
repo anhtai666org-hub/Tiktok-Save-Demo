@@ -67,12 +67,23 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
     super.dispose();
   }
 
-  void _togglePlayback() {
-    if (!_playerReady) return;
-    if (_controller.value.isPlaying) {
-      _controller.pause();
-    } else {
-      _controller.play();
+  Future<void> _togglePlayback() async {
+    if (!_playerReady) {
+      if (mounted) setState(() => _status = 'Video vẫn đang tải, hãy thử lại sau.');
+      return;
+    }
+
+    try {
+      if (_controller.value.isPlaying) {
+        await _controller.pause();
+      } else {
+        await _controller.play();
+      }
+      if (mounted) setState(() => _status = '');
+    } catch (error) {
+      if (mounted) {
+        setState(() => _status = 'Trình duyệt không phát được video: $error');
+      }
     }
   }
 
@@ -167,16 +178,19 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
                                       ),
                                     ),
                                     if (!isPlaying)
-                                      IgnorePointer(
-                                        child: Container(
-                                          width: 76,
-                                          height: 76,
-                                          decoration: BoxDecoration(
-                                            color: colors.primary.withOpacity(.94),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(Icons.play_arrow_rounded,
+                                      Material(
+                                        color: colors.primary.withOpacity(.94),
+                                        shape: const CircleBorder(),
+                                        child: IconButton(
+                                          tooltip: 'Phát video',
+                                          onPressed: _togglePlayback,
+                                          icon: const Icon(Icons.play_arrow_rounded,
                                               color: Colors.black, size: 48),
+                                          iconSize: 48,
+                                          constraints: const BoxConstraints.tightFor(
+                                            width: 76,
+                                            height: 76,
+                                          ),
                                         ),
                                       ),
                                     Positioned(
