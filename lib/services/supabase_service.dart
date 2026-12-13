@@ -109,13 +109,17 @@ class SupabaseService {
     await box.delete('payload');
   }
 
-  static Future<void> signUp(String email, String password) async {
+  static Future<bool> signUp(String email, String password) async {
     final db = _db;
     if (db == null) throw Exception('Cloud chưa sẵn sàng.');
     await _captureGuestData();
-    await db.auth.signUp(email: email.trim(), password: password);
-    await completePendingGuestTransfer();
-    if (isSignedIn) await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
+    final response = await db.auth.signUp(email: email.trim(), password: password);
+    final hasSession = response.session != null;
+    if (hasSession) {
+      await completePendingGuestTransfer();
+      await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
+    }
+    return hasSession;
   }
 
   static Future<void> signIn(String email, String password) async {
@@ -193,6 +197,26 @@ class SupabaseService {
         .select('id,title,messages,created_at,updated_at')
         .order('updated_at', ascending: false);
     return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  static Future<void> renameChat({required String id, required String title}) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || user.isAnonymous) return;
+    await db.from('app_chat_sessions')
+        .update({'title': title, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id)
+        .eq('user_id', user.id);
+  }
+
+  static Future<void> deleteChat(String id) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) return;
+    await db.from('app_chat_sessions')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id);
   }
 
   static Future<void> saveMemory(String memory) async {
