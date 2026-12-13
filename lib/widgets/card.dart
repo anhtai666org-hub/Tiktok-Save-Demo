@@ -1,10 +1,11 @@
-import 'dart:io';
-
 import 'package:downloader_app/const/app_colors.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
-import 'package:open_file_plus/open_file_plus.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
+import 'file_actions_stub.dart'
+    if (dart.library.io) 'file_actions_io.dart'
+    if (dart.library.html) 'file_actions_web.dart' as fileActions;
 
 class MyCard extends StatefulWidget {
   final String cover;
@@ -35,53 +36,41 @@ class _MyCardState extends State<MyCard> {
     historyBox = Hive.box('historyBox');
   }
 
-  void _openVideo(String filepath) async {
-    var file = File(widget.filePath);
-
-    if (await file.exists()) {
-      await OpenFile.open(widget.filePath);
-    } else {
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Center(child: Text("File doesnt exist.")),
-      ));
+  Future<void> _openVideo() async {
+    final opened = await fileActions.openSavedFile(widget.filePath);
+    if (!mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Center(child: Text('File is unavailable.'))),
+      );
     }
   }
 
-  void _removeVideo(int index) async {
-    try {
+  Future<void> _removeVideo(int index) async {
+    await historyBox.deleteAt(index);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Center(child: Text('Video removed from history.'))),
+    );
+  }
+
+  Future<void> _deleteVideo(String path, int index) async {
+    final deleted = await fileActions.deleteSavedFile(path);
+    if (!mounted) return;
+    if (deleted) {
       await historyBox.deleteAt(index);
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Center(child: Text("Video removed.")),
-      ));
-    } catch (e) {
-      debugPrint("Error occured: $e");
-    }
-  }
-
-  void _deleteVideo(String path, int index) async {
-    var file = File(path);
-
-    try {
-      if (await file.exists()) {
-        await file.delete();
-
-        // Also remove from the history
-        await historyBox.deleteAt(index);
-
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Center(child: Text("Video deleted.")),
-        ));
-      } else {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Center(child: Text("File doesnt exist.")),
-        ));
-      }
-    } catch (e) {
-      debugPrint("Error deleting file: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Center(child: Text('Video deleted.'))),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Center(
+            child: Text('This file cannot be deleted from the browser.'),
+          ),
+        ),
+      );
     }
   }
 
@@ -90,9 +79,9 @@ class _MyCardState extends State<MyCard> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10.0),
       child: GestureDetector(
-        onLongPress: () => showDialog<String>(
+        onLongPress: () => showDialog<void>(
           context: context,
-          builder: (BuildContext context) => Dialog(
+          builder: (dialogContext) => Dialog(
             backgroundColor: AppColors.secondaryBgColor,
             shadowColor: AppColors.secondaryBgColor,
             surfaceTintColor: AppColors.secondaryBgColor,
@@ -103,89 +92,33 @@ class _MyCardState extends State<MyCard> {
               padding: const EdgeInsets.all(8.0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () {
-                        _openVideo(widget.filePath);
-                        Navigator.pop(context);
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.foreGroundColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                      ),
-                      child: const Text(
-                        "Open",
-                      ),
-                    ),
+                children: [
+                  _dialogButton(dialogContext, 'Open', _openVideo),
+                  _dialogButton(
+                    dialogContext,
+                    'Remove',
+                    () => _removeVideo(widget.index),
                   ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () {
-                        _removeVideo(widget.index);
-                        Navigator.pop(context);
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.foreGroundColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                      ),
-                      child: const Text(
-                        "Remove",
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () {
-                        _deleteVideo(widget.filePath, widget.index);
-                        Navigator.pop(context);
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.foreGroundColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                      ),
-                      child: const Text(
-                        "Delete",
-                      ),
-                    ),
+                  _dialogButton(
+                    dialogContext,
+                    'Delete',
+                    () => _deleteVideo(widget.filePath, widget.index),
                   ),
                   const SizedBox(height: 15),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      style: TextButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                      ),
-                      child: const Text('Close'),
-                    ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Close'),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        onTap: () => _openVideo(widget.filePath),
+        onTap: _openVideo,
         child: Card.filled(
           child: Padding(
             padding: const EdgeInsets.all(8.0),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(width: 8),
                 ClipRRect(
@@ -210,11 +143,9 @@ class _MyCardState extends State<MyCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        widget.author,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                    children: [
+                      Text(widget.author,
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
                       Text(
                         widget.title.length > 65
                             ? widget.title.substring(0, 65)
@@ -228,6 +159,29 @@ class _MyCardState extends State<MyCard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _dialogButton(
+    BuildContext dialogContext,
+    String label,
+    Future<void> Function() action,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      child: TextButton(
+        onPressed: () {
+          Navigator.pop(dialogContext);
+          action();
+        },
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.foreGroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(5.0),
+          ),
+        ),
+        child: Text(label),
       ),
     );
   }
