@@ -262,6 +262,9 @@ class _HomeWidgetState extends State<HomeWidget> {
                                     play: kIsWeb && (data.play ?? '').isNotEmpty
                                         ? Uri.base.resolve('/api/video').replace(queryParameters: {'url': data.play!}).toString()
                                         : data.play ?? '',
+                                    audioUrl: kIsWeb && ((data.musicInfo?.play ?? data.music) ?? '').isNotEmpty
+                                        ? Uri.base.resolve('/api/video').replace(queryParameters: {'url': data.musicInfo?.play ?? data.music!}).toString()
+                                        : (data.musicInfo?.play ?? data.music ?? ''),
                                     id: data.id ??
                                         DateTime.now().millisecondsSinceEpoch.toString(),
                                     originalUrl: tiktokLinkController.text.trim(),
