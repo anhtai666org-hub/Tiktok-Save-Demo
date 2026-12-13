@@ -30,7 +30,7 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'TikTok Save',
+      title: 'TIKTOK SAVE - BY:NINA',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
