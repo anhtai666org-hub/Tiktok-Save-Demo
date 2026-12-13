@@ -128,21 +128,21 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                             ),
                             subtitle: Text(last, maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                            trailing: PopupMenuButton<String>(
-                              tooltip: 'Tùy chọn lịch sử',
-                              color: const Color(0xFF101419),
-                              icon: const Icon(Icons.more_vert, color: Colors.white70),
-                              onSelected: (action) {
-                                if (action == 'rename') _renameChat(entry.key.toString(), session);
-                                if (action == 'delete') _deleteChat(entry.key.toString());
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'rename', child: Row(children: [
-                                  Icon(Icons.edit_outlined, size: 18), SizedBox(width: 9), Text('Đổi tên'),
-                                ])),
-                                PopupMenuItem(value: 'delete', child: Row(children: [
-                                  Icon(Icons.delete_outline, size: 18, color: Colors.redAccent), SizedBox(width: 9), Text('Xóa lịch sử'),
-                                ])),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Đổi tên',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _renameChat(entry.key.toString(), session),
+                                  icon: const Icon(Icons.edit_outlined, color: Color(0xFF8BFFB0), size: 19),
+                                ),
+                                IconButton(
+                                  tooltip: 'Xóa lịch sử',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _deleteChat(entry.key.toString()),
+                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19),
+                                ),
                               ],
                             ),
                             onTap: () => _showConversation(context, session),
