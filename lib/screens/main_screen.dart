@@ -5,6 +5,7 @@ import 'package:downloader_app/widgets/home/home_widget.dart';
 import 'package:downloader_app/widgets/account/account_dialog.dart';
 import 'package:downloader_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -15,6 +16,18 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedPage = 0;
+  bool _showAccountInvite = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccountInvitePreference();
+  }
+
+  Future<void> _loadAccountInvitePreference() async {
+    final dismissed = Hive.box('appMetaBox').get('accountInviteDismissed') == true;
+    if (mounted) setState(() => _showAccountInvite = !dismissed);
+  }
 
   final _pages = const [
     HomeWidget(),
@@ -113,9 +126,55 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedPage,
-        children: _pages,
+      body: Column(
+        children: [
+          if (_showAccountInvite && !SupabaseService.isSignedIn)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF171C24),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF8BFFB0).withOpacity(0.18)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cloud_sync_outlined, size: 18, color: Color(0xFF8BFFB0)),
+                    const SizedBox(width: 9),
+                    const Expanded(
+                      child: Text(
+                        'Đăng nhập để đồng bộ lịch sử trên nhiều thiết bị.',
+                        style: TextStyle(fontSize: 11, color: Colors.white70),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        await showAccountDialog(context);
+                        if (mounted) setState(() {});
+                      },
+                      child: const Text('Đăng nhập', style: TextStyle(fontSize: 11)),
+                    ),
+                    IconButton(
+                      tooltip: 'Ẩn lời nhắc',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        await Hive.box('appMetaBox').put('accountInviteDismissed', true);
+                        if (mounted) setState(() => _showAccountInvite = false);
+                      },
+                      icon: const Icon(Icons.close, size: 17, color: Colors.white54),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedPage,
+              children: _pages,
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: BottomNavigation(setPage: _setPage),
     );
