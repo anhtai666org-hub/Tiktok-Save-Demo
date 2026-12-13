@@ -1,6 +1,8 @@
 import 'package:downloader_app/widgets/card.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/adapters.dart';
+import 'package:downloader_app/services/supabase_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HistoryWidget extends StatefulWidget {
   const HistoryWidget({super.key});
@@ -48,10 +50,30 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                   valueListenable: historyBox.listenable(),
                   builder: (context, Box box, _) {
                     if (box.isEmpty) return _empty(Icons.download_outlined, 'Chưa có video nào được tải');
-                    return ListView.builder(
+                    return FutureBuilder<List<Map<String, dynamic>>>(
+                      future: SupabaseService.loadDownloads(),
+                      builder: (context, cloudSnapshot) {
+                        final cloudItems = cloudSnapshot.data ?? [];
+                        return ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                      itemCount: box.length,
+                      itemCount: box.length + cloudItems.length,
                       itemBuilder: (context, index) {
+                        if (index >= box.length) {
+                          final cloud = cloudItems[index - box.length];
+                          return Card(
+                            color: const Color(0xFF171C24),
+                            child: ListTile(
+                              leading: const Icon(Icons.cloud_done_outlined, color: accent),
+                              title: Text((cloud['author'] ?? 'TikTok creator').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: Text((cloud['title'] ?? 'Video đã lưu trên cloud').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+                              trailing: const Icon(Icons.open_in_new_rounded, color: Colors.white54),
+                              onTap: () async {
+                                final url = Uri.tryParse((cloud['source_url'] ?? '').toString());
+                                if (url != null) await launchUrl(url, mode: LaunchMode.externalApplication);
+                              },
+                            ),
+                          );
+                        }
                         final itemIndex = box.length - 1 - index;
                         final item = box.getAt(itemIndex);
                         return MyCard(
@@ -61,6 +83,8 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                           filePath: item.filePath,
                           index: itemIndex,
                         );
+                      },
+                    );
                       },
                     );
                   },
