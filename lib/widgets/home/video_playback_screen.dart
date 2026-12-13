@@ -289,6 +289,21 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      onPressed: _isDownloading || widget.audioUrl.isEmpty ? null : _downloadAudio,
+                      icon: const Icon(Icons.music_note_rounded),
+                      label: const Text('TẢI ÂM THANH (MP3)',
+                          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.primary,
+                        side: BorderSide(color: colors.primary.withOpacity(.7), width: 1.3),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
                   if (widget.originalUrl.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     SizedBox(
