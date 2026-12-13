@@ -128,6 +128,40 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
     );
   }
 
+  Future<void> _downloadAudio() async {
+    if (_isDownloading || widget.audioUrl.isEmpty) return;
+    setState(() {
+      _isDownloading = true;
+      _progress = 0;
+      _status = 'Đang tải âm thanh MP3...';
+    });
+
+    await downloader.downloadVideo(
+      widget.audioUrl,
+      'TiktokSave-${widget.id}.mp3',
+      onProgress: (value) {
+        if (mounted) setState(() => _progress = value);
+      },
+      onComplete: (_) {
+        if (mounted) {
+          setState(() {
+            _isDownloading = false;
+            _progress = 100;
+            _status = 'Tải MP3 hoàn tất.';
+          });
+        }
+      },
+      onError: (error) {
+        if (mounted) {
+          setState(() {
+            _isDownloading = false;
+            _status = 'Tải MP3 thất bại: $error';
+          });
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
