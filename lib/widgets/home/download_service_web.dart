@@ -21,8 +21,10 @@ Future<String?> downloadVideo(
     request.open('GET', url);
     request.responseType = 'blob';
     request.onProgress.listen((event) {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(event.loaded / event.total * 100);
+      final loaded = event.loaded ?? 0;
+      final total = event.total ?? 0;
+      if (event.lengthComputable && total > 0) {
+        onProgress(loaded / total * 100);
       }
     });
 
