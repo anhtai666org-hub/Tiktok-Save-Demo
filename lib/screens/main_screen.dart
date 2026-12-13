@@ -1,5 +1,4 @@
 import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
-import 'package:downloader_app/widgets/account/account_button.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
 import 'package:downloader_app/widgets/home/home_widget.dart';
@@ -74,7 +73,6 @@ class _MainScreenState extends State<MainScreen> {
           ],
         ),
         actions: [
-          const AccountButton(),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Container(
