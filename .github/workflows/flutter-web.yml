@@ -17,5 +17,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate Flutter Web platform files
+        run: flutter create . --platforms web
       - run: flutter pub get
       - run: flutter build web --release --no-tree-shake-icons
