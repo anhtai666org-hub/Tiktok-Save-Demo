@@ -23,7 +23,6 @@ class GuideWidget extends StatelessWidget {
               message:
                   "Open tiktok app and find the video that you want to download, and click on share.",
             ),
-            Image.asset("assets/step_1.png"),
             const SizedBox(
               height: 8.0,
             ),
@@ -31,7 +30,6 @@ class GuideWidget extends StatelessWidget {
               no: "2",
               message: "Click on copy link and close the tiktok app.",
             ),
-            Image.asset("assets/step_2.png"),
             const SizedBox(
               height: 8.0,
             ),
@@ -40,7 +38,6 @@ class GuideWidget extends StatelessWidget {
               message:
                   "Open Tiktok Save app and paste the tiktok video link you copied.",
             ),
-            Image.asset("assets/step_3.png"),
             const SizedBox(
               height: 8.0,
             ),
@@ -55,7 +52,6 @@ class GuideWidget extends StatelessWidget {
               no: "5",
               message: "Click the download button to start downloading.",
             ),
-            Image.asset("assets/step_5.png"),
           ],
         ),
       ),
