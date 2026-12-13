@@ -1,4 +1,4 @@
-name: LoadTik - Nina
+name: downloader_app
 description: TikTok video downloader for Android and Web.
 publish_to: "none"
 version: 1.0.6+6
