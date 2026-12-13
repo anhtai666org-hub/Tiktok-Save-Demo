@@ -12,11 +12,14 @@ class History {
   final String title;
   @HiveField(3)
   final String filePath;
+  @HiveField(4)
+  final int createdAt;
 
   History({
     required this.cover,
     required this.author,
     required this.title,
     required this.filePath,
-  });
+    int? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
 }
