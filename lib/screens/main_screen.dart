@@ -1,7 +1,6 @@
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
 import 'package:downloader_app/widgets/home/home_widget.dart';
-
 import 'package:flutter/material.dart';
 
 class MainScreen extends StatefulWidget {
@@ -13,43 +12,81 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedPage = 0;
-  final _pages = [
-    const HomeWidget(),
-    const HistoryWidget(),
+
+  final _pages = const [
+    HomeWidget(),
+    HistoryWidget(),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
   void _setPage(int currentPage) {
-    setState(() {
-      _selectedPage = currentPage;
-    });
+    setState(() => _selectedPage = currentPage);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          "Tiktok Save",
-          style: TextStyle(fontWeight: FontWeight.bold),
+        toolbarHeight: 62,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.download_rounded,
+                color: Color(0xFF08090D),
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 11),
+            const Text(
+              'TIKTOK SAVE',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
+            ),
+          ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8BFFB0).withOpacity(0.10),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.circle, color: Color(0xFF8BFFB0), size: 7),
+                  SizedBox(width: 6),
+                  Text(
+                    'ONLINE',
+                    style: TextStyle(
+                      color: Color(0xFF8BFFB0),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
       body: IndexedStack(
         index: _selectedPage,
         children: _pages,
       ),
-      bottomNavigationBar: BottomNavigation(
-        setPage: _setPage,
-      ),
+      bottomNavigationBar: BottomNavigation(setPage: _setPage),
     );
   }
 }
