@@ -105,7 +105,8 @@ class _HistoryWidgetState extends State<HistoryWidget> {
             .where((e) => e.key != '_memory' && e.value is Map)
             .map((e) => Map<String, dynamic>.from(e.value as Map)..['localKey'] = e.key.toString())
             .toList();
-        final cloud = snapshot.data ?? [];
+        final linkedIds = local.map((e) => e['remoteId']?.toString()).whereType<String>().toSet();
+        final cloud = (snapshot.data ?? []).where((e) => !linkedIds.contains(e['id']?.toString())).toList();
         if (local.isEmpty && cloud.isEmpty) return _empty(Icons.forum_outlined, 'Chưa có cuộc trò chuyện nào');
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
