@@ -11,6 +11,7 @@ Future<void> main() async {
     Hive.registerAdapter(HistoryAdapter());
   }
   await Hive.openBox('historyBox');
+  await Hive.openBox('chatHistoryBox');
   runApp(const MyApp());
 }
 
