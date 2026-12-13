@@ -10,5 +10,6 @@ if ! command -v flutter >/dev/null 2>&1; then
 fi
 
 flutter --version
+flutter create . --platforms web
 flutter pub get
 flutter build web --release --no-tree-shake-icons
