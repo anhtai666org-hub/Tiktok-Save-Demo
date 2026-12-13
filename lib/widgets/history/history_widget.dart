@@ -11,45 +11,183 @@ class HistoryWidget extends StatefulWidget {
 
 class _HistoryWidgetState extends State<HistoryWidget> {
   late final Box historyBox;
+  late final Box chatHistoryBox;
+  int _tab = 0;
 
   @override
   void initState() {
     super.initState();
     historyBox = Hive.box('historyBox');
+    chatHistoryBox = Hive.box('chatHistoryBox');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: historyBox.listenable(),
-              builder: (context, Box box, widget) {
-                if (box.isEmpty) {
-                  return const Center(child: Text("No history."));
-                } else {
-                  return ListView.builder(
-                    itemCount: box.length,
-                    itemBuilder: (context, index) {
-                      var currentBox = box;
-                      var historyData =
-                          currentBox.getAt(box.length - 1 - index)!;
-                      return MyCard(
-                        cover: historyData.cover,
-                        author: historyData.author,
-                        title: historyData.title,
-                        filePath: historyData.filePath,
-                        index: box.length - 1 - index,
-                      );
-                    },
-                  );
-                }
+    const accent = Color(0xFF8BFFB0);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF171C24),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                _tabButton('Tải video', Icons.download_rounded, 0),
+                _tabButton('Chat AI', Icons.auto_awesome, 1),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: _tab == 0
+              ? ValueListenableBuilder(
+                  valueListenable: historyBox.listenable(),
+                  builder: (context, Box box, _) {
+                    if (box.isEmpty) return _empty(Icons.download_outlined, 'Chưa có video nào được tải');
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      itemCount: box.length,
+                      itemBuilder: (context, index) {
+                        final itemIndex = box.length - 1 - index;
+                        final item = box.getAt(itemIndex);
+                        return MyCard(
+                          cover: item.cover,
+                          author: item.author,
+                          title: item.title,
+                          filePath: item.filePath,
+                          index: itemIndex,
+                        );
+                      },
+                    );
+                  },
+                )
+              : ValueListenableBuilder(
+                  valueListenable: chatHistoryBox.listenable(),
+                  builder: (context, Box box, _) {
+                    final sessions = box.values
+                        .whereType<Map>()
+                        .toList()
+                      ..sort((a, b) => (b['updatedAt'] ?? 0).compareTo(a['updatedAt'] ?? 0));
+                    if (sessions.isEmpty) return _empty(Icons.forum_outlined, 'Chưa có cuộc trò chuyện nào');
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      itemCount: sessions.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final session = sessions[index];
+                        final messages = (session['messages'] as List?) ?? [];
+                        final last = messages.isEmpty ? 'Chưa có tin nhắn' : (messages.last['text'] ?? '').toString();
+                        return Material(
+                          color: const Color(0xFF171C24),
+                          borderRadius: BorderRadius.circular(14),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              backgroundColor: Color(0x1F8BFFB0),
+                              child: Icon(Icons.auto_awesome, color: accent, size: 19),
+                            ),
+                            title: Text(
+                              (session['title'] ?? 'Cuộc trò chuyện mới').toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
+                            subtitle: Text(last, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                            trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+                            onTap: () => _showConversation(context, session),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tabButton(String label, IconData icon, int index) {
+    final selected = _tab == index;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => setState(() => _tab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF8BFFB0).withOpacity(0.13) : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: selected ? const Color(0xFF8BFFB0) : Colors.white54),
+              const SizedBox(width: 7),
+              Text(label, style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: selected ? const Color(0xFF8BFFB0) : Colors.white54,
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _empty(IconData icon, String text) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 38, color: Colors.white24),
+        const SizedBox(height: 12),
+        Text(text, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+      ],
+    ),
+  );
+
+  void _showConversation(BuildContext context, Map session) {
+    final messages = (session['messages'] as List?) ?? [];
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF171C24),
+        title: Text((session['title'] ?? 'Chat AI').toString(),
+            style: const TextStyle(fontSize: 16)),
+        content: SizedBox(
+          width: 420,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 430),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: messages.length,
+              itemBuilder: (context, index) {
+                final message = messages[index] as Map;
+                final user = message['role'] == 'user';
+                return Align(
+                  alignment: user ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 9),
+                    padding: const EdgeInsets.all(11),
+                    constraints: const BoxConstraints(maxWidth: 330),
+                    decoration: BoxDecoration(
+                      color: user ? const Color(0xFF203A2D) : const Color(0xFF252C36),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: SelectableText((message['text'] ?? '').toString(),
+                        style: const TextStyle(fontSize: 12, height: 1.4)),
+                  ),
+                );
               },
             ),
           ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
         ],
       ),
     );
