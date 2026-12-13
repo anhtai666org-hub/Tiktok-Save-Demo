@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:downloader_app/models/History.dart';
+import 'package:downloader_app/services/app_data_service.dart';
 import 'package:downloader_app/widgets/download_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
@@ -109,6 +110,14 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           title: widget.title,
           filePath: path,
         ));
+        try {
+          await AppDataService.saveDownload(
+            title: widget.title,
+            author: widget.author,
+            cover: widget.cover,
+            sourceUrl: widget.originalUrl,
+          );
+        } catch (_) {}
         if (mounted) {
           setState(() {
             _isDownloading = false;
