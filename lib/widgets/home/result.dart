@@ -17,6 +17,7 @@ class Result extends StatelessWidget {
     required this.author,
     required this.title,
     required this.play,
+    required this.audioUrl,
     required this.id,
     required this.originalUrl,
   });
