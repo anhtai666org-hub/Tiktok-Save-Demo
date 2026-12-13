@@ -1,4 +1,3 @@
-import 'package:downloader_app/screens/settings_screen.dart';
 import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
@@ -90,12 +89,9 @@ class _MainScreenState extends State<MainScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Cài đặt',
+            tooltip: 'Cài đặt đang tạm khóa',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
+            onPressed: null,
           ),
           TextButton.icon(
             onPressed: () async {
@@ -185,7 +181,7 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigation(setPage: _setPage),
+      bottomNavigationBar: BottomNavigation(currentIndex: _selectedPage, setPage: _setPage),
     );
   }
 }
