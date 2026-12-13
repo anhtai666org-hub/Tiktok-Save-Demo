@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:downloader_app/models/Tiktok.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class TiktokApiClient {
@@ -9,12 +10,17 @@ class TiktokApiClient {
   TiktokApiClient({required this.apiUrl});
 
   Future<Tiktok?> fetchTiktokInfo() async {
-    if (apiUrl.trim().isEmpty) return null;
+    final videoUrl = apiUrl.trim();
+    if (videoUrl.isEmpty) return null;
 
-    final uri = Uri.https('www.tikwm.com', '/api/', {
-      'url': apiUrl.trim(),
-      'hd': '1',
-    });
+    final uri = kIsWeb
+        ? Uri.base.resolve('/api/tiktok').replace(queryParameters: {
+            'url': videoUrl,
+          })
+        : Uri.https('www.tikwm.com', '/api/', {
+            'url': videoUrl,
+            'hd': '1',
+          });
 
     final response = await http.get(uri).timeout(const Duration(seconds: 25));
     if (response.statusCode != 200) {
