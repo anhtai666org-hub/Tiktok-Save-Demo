@@ -211,8 +211,8 @@ class _HomeWidgetState extends State<HomeWidget> {
                               ),
                             ),
                             style: FilledButton.styleFrom(
-                              backgroundColor: canAnalyze || isLoading ? colors.primary : const Color(0xFF343A3A),
-                              foregroundColor: canAnalyze || isLoading ? Colors.black : Colors.white54,
+                              backgroundColor: canAnalyze || isLoading || hasAnalyzed ? colors.primary : const Color(0xFF343A3A),
+                              foregroundColor: canAnalyze || isLoading || hasAnalyzed ? Colors.black : Colors.white54,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(13),
                               ),
