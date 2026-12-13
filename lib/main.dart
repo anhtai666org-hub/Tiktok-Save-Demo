@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:downloader_app/config/supabase_config.dart';
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/screens/main_screen.dart';
@@ -20,6 +21,9 @@ Future<void> main() async {
   await Hive.openBox('historyBox');
   await Hive.openBox('chatHistoryBox');
   await AppDataService.cleanupGuestData();
+  Timer.periodic(const Duration(minutes: 30), (_) {
+    AppDataService.cleanupGuestData();
+  });
   runApp(const MyApp());
 }
 
