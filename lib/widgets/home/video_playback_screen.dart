@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/widgets/download_progress.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import 'package:video_player/video_player.dart';
@@ -15,6 +16,7 @@ class VideoPlaybackScreen extends StatefulWidget {
   final String author;
   final String title;
   final String id;
+  final String originalUrl;
 
   const VideoPlaybackScreen({
     super.key,
@@ -23,6 +25,7 @@ class VideoPlaybackScreen extends StatefulWidget {
     required this.author,
     required this.title,
     this.id = 'saved',
+    this.originalUrl = '',
   });
 
   @override
@@ -41,8 +44,8 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
   void initState() {
     super.initState();
     _historyBox = Hive.box('historyBox');
-    final uri = kIsWeb ? Uri.parse(widget.videoUrl) : Uri.parse(widget.videoUrl);
-    _controller = VideoPlayerController.networkUrl(uri)
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
+      ..addListener(_onPlayerChanged)
       ..initialize().then((_) {
         if (mounted) setState(() => _playerReady = true);
       }).catchError((_) {
@@ -50,10 +53,24 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
       });
   }
 
+  void _onPlayerChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_onPlayerChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _togglePlayback() {
+    if (!_playerReady) return;
+    if (_controller.value.isPlaying) {
+      _controller.pause();
+    } else {
+      _controller.play();
+    }
   }
 
   Future<void> _download() async {
@@ -61,7 +78,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
     setState(() {
       _isDownloading = true;
       _progress = 0;
-      _status = 'Đang chuẩn bị tải...';
+      _status = 'Đang tải video...';
     });
     await downloader.downloadVideo(
       widget.videoUrl,
@@ -80,7 +97,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           setState(() {
             _isDownloading = false;
             _progress = 100;
-            _status = 'Đã gửi yêu cầu tải. Kiểm tra thư mục tải xuống.';
+            _status = 'Tải video hoàn tất.';
           });
         }
       },
@@ -98,6 +115,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isPlaying = _playerReady && _controller.value.isPlaying;
     return Scaffold(
       appBar: AppBar(
         title: const Text('TRANG TẢI VIDEO',
@@ -129,38 +147,52 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
                       child: AspectRatio(
                         aspectRatio: _playerReady ? _controller.value.aspectRatio : 9 / 16,
                         child: _playerReady
-                            ? Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  VideoPlayer(_controller),
-                                  IconButton.filled(
-                                    onPressed: () => setState(() {
-                                      _controller.value.isPlaying
-                                          ? _controller.pause()
-                                          : _controller.play();
-                                    }),
-                                    iconSize: 34,
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: colors.primary,
-                                      foregroundColor: Colors.black,
-                                    ),
-                                    icon: Icon(_controller.value.isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded),
-                                  ),
-                                  Positioned(
-                                    left: 12, right: 12, bottom: 10,
-                                    child: VideoProgressIndicator(
-                                      _controller,
-                                      allowScrubbing: true,
-                                      colors: VideoProgressColors(
-                                        playedColor: colors.primary,
-                                        bufferedColor: Colors.white38,
-                                        backgroundColor: Colors.white24,
+                            ? GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _togglePlayback,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox.expand(
+                                      child: FittedBox(
+                                        fit: BoxFit.contain,
+                                        child: SizedBox(
+                                          width: _controller.value.size.width,
+                                          height: _controller.value.size.height,
+                                          child: VideoPlayer(_controller),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    if (!isPlaying)
+                                      IgnorePointer(
+                                        child: Container(
+                                          width: 76,
+                                          height: 76,
+                                          decoration: BoxDecoration(
+                                            color: colors.primary.withOpacity(.94),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(Icons.play_arrow_rounded,
+                                              color: Colors.black, size: 48),
+                                        ),
+                                      ),
+                                    Positioned(
+                                      left: 12, right: 12, bottom: 10,
+                                      child: GestureDetector(
+                                        onTap: () {},
+                                        child: VideoProgressIndicator(
+                                          _controller,
+                                          allowScrubbing: true,
+                                          colors: VideoProgressColors(
+                                            playedColor: colors.primary,
+                                            bufferedColor: Colors.white38,
+                                            backgroundColor: Colors.white24,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               )
                             : Container(
                                 color: const Color(0xFF090D0C),
@@ -204,13 +236,36 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
                     ),
                   ),
+                  if (widget.originalUrl.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          // Open the source TikTok page without replacing this app screen.
+                          Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => _OriginalVideoPage(url: widget.originalUrl),
+                          ));
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded),
+                        label: const Text('XEM VIDEO GỐC',
+                            style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          side: BorderSide(color: colors.primary.withOpacity(.7)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (_isDownloading) ...[
                     const SizedBox(height: 12),
                     DownloadProgress(progress: _progress),
                   ],
-                  if (_status.isNotEmpty && !_playerReady) ...[
+                  if (_status.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Text(_status, textAlign: TextAlign.center),
+                    Text(_status, textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.onSurface.withOpacity(.7))),
                   ],
                 ],
               ),
@@ -218,6 +273,36 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           ),
         );
       }),
+    );
+  }
+}
+
+class _OriginalVideoPage extends StatelessWidget {
+  final String url;
+  const _OriginalVideoPage({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('VIDEO GỐC'),
+        actions: [
+          IconButton(
+            tooltip: 'Mở liên kết TikTok',
+            icon: const Icon(Icons.open_in_browser_rounded),
+            onPressed: () {
+              // The source page is shown inside this navigation route.
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: SelectableText(url, textAlign: TextAlign.center),
+        ),
+      ),
     );
   }
 }
