@@ -2,6 +2,7 @@ import 'package:downloader_app/api/tiktok_api.dart';
 import 'package:downloader_app/models/Tiktok.dart';
 import 'package:downloader_app/widgets/home/result.dart';
 import 'package:downloader_app/widgets/text_field.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class HomeWidget extends StatefulWidget {
@@ -258,7 +259,9 @@ class _HomeWidgetState extends State<HomeWidget> {
                                     cover: data.originCover ?? data.cover ?? '',
                                     author: data.author?.nickname ?? 'TikTok creator',
                                     title: data.title ?? '',
-                                    play: data.play ?? '',
+                                    play: kIsWeb && (data.play ?? '').isNotEmpty
+                                        ? Uri.base.resolve('/api/video').replace(queryParameters: {'url': data.play!}).toString()
+                                        : data.play ?? '',
                                     id: data.id ??
                                         DateTime.now().millisecondsSinceEpoch.toString(),
                                     originalUrl: tiktokLinkController.text.trim(),
