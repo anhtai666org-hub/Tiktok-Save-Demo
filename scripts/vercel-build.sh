@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-FLUTTER_VERSION="${FLUTTER_VERSION:-stable}"
+FLUTTER_VERSION="${FLUTTER_VERSION:-3.19.6}"
 FLUTTER_DIR="$HOME/flutter"
 
 if ! command -v flutter >/dev/null 2>&1; then
@@ -12,4 +12,4 @@ fi
 flutter --version
 flutter create . --platforms web
 flutter pub get
-flutter build web --release --no-tree-shake-icons
+flutter build web --release
