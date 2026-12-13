@@ -1,3 +1,4 @@
+import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
 import 'package:downloader_app/widgets/home/home_widget.dart';
@@ -16,6 +17,7 @@ class _MainScreenState extends State<MainScreen> {
   final _pages = const [
     HomeWidget(),
     HistoryWidget(),
+    AiChatWidget(),
   ];
 
   void _setPage(int currentPage) {
