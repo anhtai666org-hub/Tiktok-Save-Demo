@@ -192,20 +192,28 @@ class _MyCardState extends State<MyCard> {
     String label,
     Future<void> Function() action,
   ) {
-    return SizedBox(
-      width: double.infinity,
-      child: TextButton(
-        onPressed: () {
-          Navigator.pop(dialogContext);
-          action();
-        },
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.foreGroundColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.0),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          onPressed: () {
+            Navigator.pop(dialogContext);
+            action();
+          },
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(dialogContext).colorScheme.primary,
+            side: BorderSide(
+              color: Theme.of(dialogContext).colorScheme.primary.withOpacity(.55),
+            ),
+            backgroundColor: Theme.of(dialogContext).colorScheme.primary.withOpacity(.06),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
-        child: Text(label),
       ),
     );
   }
