@@ -1,17 +1,25 @@
+import 'package:downloader_app/config/supabase_config.dart';
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/screens/main_screen.dart';
+import 'package:downloader_app/services/app_data_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/adapters.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
   await Hive.initFlutter();
   if (!Hive.isAdapterRegistered(1)) {
     Hive.registerAdapter(HistoryAdapter());
   }
   await Hive.openBox('historyBox');
   await Hive.openBox('chatHistoryBox');
+  await AppDataService.cleanupGuestData();
   runApp(const MyApp());
 }
 
