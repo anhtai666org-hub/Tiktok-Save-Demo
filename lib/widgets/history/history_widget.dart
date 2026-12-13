@@ -298,8 +298,9 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                     padding: const EdgeInsets.all(11),
                     constraints: const BoxConstraints(maxWidth: 330),
                     decoration: BoxDecoration(
-                      color: user ? const Color(0xFF203A2D) : const Color(0xFF252C36),
-                      borderRadius: BorderRadius.circular(12),
+                      color: user ? const Color(0xFF10251B) : const Color(0xFF101419),
+                      border: Border.all(color: const Color(0xFF315B43)),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: SelectableText((message['text'] ?? '').toString(),
                         style: const TextStyle(fontSize: 12, height: 1.4)),
