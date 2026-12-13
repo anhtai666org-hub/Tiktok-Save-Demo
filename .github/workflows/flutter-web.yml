@@ -18,6 +18,6 @@ jobs:
         with:
           flutter-version: '3.19.6'
       - name: Generate Flutter Web platform files
-        run: flutter create . --platforms web
+        run: flutter create . --project-name downloader_app --platforms web
       - run: flutter pub get
       - run: flutter build web --release
