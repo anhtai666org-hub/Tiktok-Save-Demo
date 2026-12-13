@@ -3,11 +3,11 @@ name: Flutter Web build
 on:
   push:
     branches:
-      - main
-      - feat/flutter-web-vercel
+      - Main-Wed
+      - Up
   pull_request:
     branches:
-      - main
+      - Main-Wed
 
 jobs:
   build-web:
