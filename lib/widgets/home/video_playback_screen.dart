@@ -15,6 +15,7 @@ import 'download_service_stub.dart'
 
 class VideoPlaybackScreen extends StatefulWidget {
   final String videoUrl;
+  final String audioUrl;
   final String cover;
   final String author;
   final String title;
