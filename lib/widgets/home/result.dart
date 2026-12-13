@@ -57,7 +57,7 @@ class _ResultState extends State<Result> {
     setState(() {
       _isDownloading = true;
       _progress = 0;
-      _status = 'Preparing download...';
+      _status = 'Đang chuẩn bị tải...';
     });
 
     await downloader.downloadVideo(
@@ -67,7 +67,7 @@ class _ResultState extends State<Result> {
         if (!mounted) return;
         setState(() {
           _progress = progress;
-          _status = 'Downloading: ${progress.toStringAsFixed(0)}%';
+          _status = 'Đang tải: ${progress.toStringAsFixed(0)}%';
         });
       },
       onComplete: (path) async {
@@ -75,12 +75,12 @@ class _ResultState extends State<Result> {
         if (!mounted) return;
         setState(() {
           _progress = null;
-          _status = 'Download requested. Check your browser downloads.';
+          _status = 'Đã gửi yêu cầu tải. Kiểm tra thư mục tải xuống của trình duyệt.';
           _isDownloading = false;
           _isDownloadFinish = true;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Center(child: Text('Download started.'))),
+          const SnackBar(content: Center(child: Text('Đã bắt đầu tải video.'))),
         );
       },
       onError: (error) {
@@ -91,7 +91,7 @@ class _ResultState extends State<Result> {
           _isDownloading = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Center(child: Text('Download failed.'))),
+          const SnackBar(content: Center(child: Text('Tải video thất bại.'))),
         );
       },
     );
@@ -127,7 +127,7 @@ class _ResultState extends State<Result> {
                     ),
                   ),
                   child: const Text(
-                    'Download Video',
+                    'TẢI VIDEO VỀ MÁY',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
