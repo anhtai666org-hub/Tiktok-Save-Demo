@@ -88,6 +88,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     final updatedAt = DateTime.now();
     final savedTitle = title.length > 42 ? '${title.substring(0, 42)}…' : title;
     final savedMessages = _messages.map((m) => Map<String, String>.from(m)).toList();
+    await SupabaseService.touchGuestLocalExpiry();
     await _box.put(_sessionId, {
       'title': savedTitle,
       'updatedAt': updatedAt.millisecondsSinceEpoch,
