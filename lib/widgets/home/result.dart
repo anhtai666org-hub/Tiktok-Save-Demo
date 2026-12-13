@@ -7,6 +7,7 @@ class Result extends StatelessWidget {
   final String author;
   final String title;
   final String play;
+  final String audioUrl;
   final String id;
   final String originalUrl;
 
