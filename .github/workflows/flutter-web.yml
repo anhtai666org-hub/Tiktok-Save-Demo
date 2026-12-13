@@ -1,0 +1,21 @@
+name: Flutter Web build
+
+on:
+  push:
+    branches:
+      - main
+      - feat/flutter-web-vercel
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build web --release --no-tree-shake-icons
