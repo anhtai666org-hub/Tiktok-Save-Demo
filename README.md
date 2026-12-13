@@ -1,35 +1,30 @@
-# Tiktok Save
+# TikTok Save
 
-Download tiktok videos without the annoying watermark for free with no ads.
+A Flutter application for saving TikTok videos. The project keeps its Android app and adds a browser-based Web build.
 
-## Screenshots
+## Platforms
 
-<p align="center">
-  <img src="https://github.com/raffyxyz/tiktok-save/blob/main/assets/screenshots/01.png" width="250" />
-  <img src="https://github.com/raffyxyz/tiktok-save/blob/main/assets/screenshots/02.png" width="250" />
-  <img src="https://github.com/raffyxyz/tiktok-save/blob/main/assets/screenshots/03.png" width="250" />
-  <img src="https://github.com/raffyxyz/tiktok-save/blob/main/assets/screenshots/04.png" width="250" />
-</p>
+- Android: uses the native file downloader and saves videos in the public Downloads/TiktokSave folder.
+- Web: uses the browser download flow. Download behavior depends on the browser and the TikTok media host.
+- History: stored locally in the browser or on the device.
 
-## Installation
+## Deploy to Vercel
 
-### Via Obtanium(Recommended)
-Download [Obtanium](https://github.com/ImranR98/Obtainium/releases) to handle App Updates easily.
+1. Import this GitHub repository into Vercel.
+2. Keep the project root as the repository root.
+3. Vercel reads `vercel.json`, installs Flutter through `scripts/vercel-build.sh`, and publishes `build/web`.
+4. Deploy. Future pushes to the connected branch trigger new deployments.
 
-- Open Obtanium App and go to the Add App.
-- Enter this to the App Source Url text field https://github.com/raffyxyz/tiktok-save.
-- Then click on Add to add Tiktok Save app.
-- Go to Apps tab click on the Tiktok Save then download and install.
-- Obtanium will handle new version releases automatically.
+The Web app sends metadata requests to the same-origin `/api/tiktok` serverless function. That function forwards valid TikTok URLs to Tikwm, avoiding browser CORS restrictions on the metadata request.
 
-### Manual Installation
+## Build locally
 
-- Download Tiktok Save thru [release](https://github.com/raffyxyz/tiktok-save/releases) page.
+```bash
+flutter pub get
+flutter build apk --release
+flutter build web --release
+```
 
-## Contributions
+## Notes
 
-This project is open for contributions just forked the repo and create a pull request.
-
-## Acknowledgement
-
-This project uses tiktokwm API.
+TikTok and Tikwm can change their endpoints or access rules. The website requires the upstream metadata service to remain available. Download links are served by the upstream provider and may open in a new browser tab if the provider does not permit cross-origin downloads.
