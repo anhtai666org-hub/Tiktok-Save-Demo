@@ -1,22 +1,23 @@
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/screens/main_screen.dart';
-import 'package:flutter/material.dart';
-import 'package:hive_flutter/adapters.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hive_flutter/adapters.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
-  Hive.registerAdapter(HistoryAdapter());
-  await Hive.openBox("historyBox");
+  if (!Hive.isAdapterRegistered(1)) {
+    Hive.registerAdapter(HistoryAdapter());
+  }
+  await Hive.openBox('historyBox');
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
