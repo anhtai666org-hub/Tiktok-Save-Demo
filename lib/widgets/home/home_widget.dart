@@ -261,6 +261,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                                     play: data.play ?? '',
                                     id: data.id ??
                                         DateTime.now().millisecondsSinceEpoch.toString(),
+                                    originalUrl: tiktokLinkController.text.trim(),
                                   );
                                 },
                               )
