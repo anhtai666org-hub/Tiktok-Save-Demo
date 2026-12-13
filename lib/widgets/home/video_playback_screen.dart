@@ -110,6 +110,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           title: widget.title,
           filePath: path,
         ));
+        await SupabaseService.touchGuestLocalExpiry();
         try {
           await SupabaseService.saveDownload(
             sourceUrl: widget.originalUrl,
