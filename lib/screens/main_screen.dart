@@ -44,13 +44,29 @@ class _MainScreenState extends State<MainScreen> {
               ),
             ),
             const SizedBox(width: 11),
-            const Text(
-              'TIKTOK SAVE',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
-              ),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'TIKTOK SAVE',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.3,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'BY:NINA',
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.8,
+                    color: Color(0xFF8BFFB0),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
