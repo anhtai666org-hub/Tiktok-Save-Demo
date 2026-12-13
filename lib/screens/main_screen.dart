@@ -2,6 +2,8 @@ import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
 import 'package:downloader_app/widgets/home/home_widget.dart';
+import 'package:downloader_app/widgets/account/account_dialog.dart';
+import 'package:downloader_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
 
 class MainScreen extends StatefulWidget {
@@ -73,6 +75,17 @@ class _MainScreenState extends State<MainScreen> {
           ],
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await showAccountDialog(context);
+              if (mounted) setState(() {});
+            },
+            icon: Icon(
+              SupabaseService.isSignedIn ? Icons.account_circle : Icons.login_rounded,
+              size: 17,
+            ),
+            label: Text(SupabaseService.isSignedIn ? 'Tài khoản' : 'Đăng nhập'),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Container(
