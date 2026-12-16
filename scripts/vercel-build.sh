@@ -24,8 +24,8 @@ description = '<meta name="description" content="Công cụ hỗ trợ tải vid
 verification = '<meta name="google-site-verification" content="d347D2T7A3X1c6sv9-gHZv7iTEezJskFj3nHtuVWaLQ" />'
 
 html, description_count = re.subn(
-    r'<meta\\s+name="description"\\s+content="[^"]*"\\s*/?>',
-    description + "\\n  " + verification,
+    r'<meta\s+name="description"\s+content="[^"]*"\s*/?>',
+    description + "\n  " + verification,
     html,
     count=1,
 )
