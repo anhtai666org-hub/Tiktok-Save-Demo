@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="file_0000000018808206854acdbedad3f86b.png" alt="Mika" width="88" />
+<img src="file_0000000018808206854acdbedad3f86b.png" alt="Mika" width="100" />
 
 # TikTok Save
 
