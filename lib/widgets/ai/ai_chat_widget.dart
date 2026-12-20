@@ -225,6 +225,8 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       return;
     }
     try {
+      final profile = await SupabaseService.loadProfile();
+      final displayName = (profile['display_name'] ?? 'bạn').toString().trim();
       final recent = List<Map<String, String>>.from(_messages.length > 12 ? _messages.sublist(_messages.length - 12) : _messages);
       while (recent.isNotEmpty && recent.first['role'] != 'user') { recent.removeAt(0); }
       final response = await http.post(
@@ -242,8 +244,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
             };
           }).toList(),
           'memory': _memory,
-          'accountName': (SupabaseService.currentUser?.userMetadata?['name'] ??
-              SupabaseService.currentUser?.email?.split('@').first ?? 'bạn').toString(),
+          'accountName': displayName.isEmpty ? 'bạn' : displayName,
           'messageCount': _messages.where((m) => m['role'] == 'user').length,
         }),
       ).timeout(const Duration(seconds: 60));
@@ -496,8 +497,17 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 15, 12, 12),
+      Container(
+        margin: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+        padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFF171A22),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF3A303A)),
+          boxShadow: [BoxShadow(color: _accent.withOpacity(.09), blurRadius: 16, offset: const Offset(0, 4))],
+        ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
         child: Row(children: [
           Container(width: 40, height: 40,
             decoration: BoxDecoration(
@@ -516,7 +526,8 @@ class _AiChatWidgetState extends State<AiChatWidget> {
           IconButton(tooltip: 'Chat mới', onPressed: _newChat, icon: const Icon(Icons.add_comment_outlined, color: Colors.white70)),
         ]),
       ),
-      const Divider(height: 1, color: Color(0xFF292E3A)),
+      ),
+      const SizedBox(height: 2),
       Expanded(
         child: _messages.isEmpty
             ? const Center(child: Padding(padding: EdgeInsets.all(28),
@@ -597,12 +608,12 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                 ]),
               ),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              SizedBox(width: 45, height: 48, child: OutlinedButton(
+              SizedBox(width: 48, height: 48, child: OutlinedButton(
                 onPressed: _isSending ? null : _pickAttachments,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.zero,
                   side: BorderSide(color: _accent.withOpacity(.55)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: const CircleBorder(),
                 ),
                 child: const Icon(Icons.attach_file_rounded, color: Color(0xFFFF8295), size: 21),
               )),
@@ -612,7 +623,10 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                 textInputAction: TextInputAction.send, onSubmitted: (_) => _sendMessage(),
                 decoration: const InputDecoration(
                   hintText: 'Nhập tin nhắn...',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(40))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(40)), borderSide: BorderSide(color: Color(0xFF303542))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(40)), borderSide: BorderSide(color: _accent, width: 1.4)),
                 ),
               )),
               const SizedBox(width: 8),
@@ -621,7 +635,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                 style: FilledButton.styleFrom(
                   backgroundColor: _accent, foregroundColor: Colors.white,
                   padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: const CircleBorder(),
                 ),
                 child: _isSending
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

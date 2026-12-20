@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class BottomNavigation extends StatelessWidget {
@@ -42,20 +43,24 @@ class BottomNavigation extends StatelessWidget {
               final itemWidth = constraints.maxWidth / 3;
               return Stack(
                 children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 360),
-                    curve: Curves.easeInOutCubic,
-                    left: itemWidth * currentIndex + 5,
-                    top: 5,
-                    bottom: 5,
-                    width: itemWidth - 10,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _accent.withOpacity(.17),
-                        borderRadius: BorderRadius.circular(38),
-                        border: Border.all(color: _accent.withOpacity(.30)),
-                      ),
-                    ),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: currentIndex.toDouble()),
+                    duration: const Duration(milliseconds: 560),
+                    curve: Curves.elasticOut,
+                    builder: (context, value, _) {
+                      final phase = (value - value.floorToDouble()).abs() * math.pi;
+                      final stretch = 12.0 * math.sin(phase).abs();
+                      final movingLeft = currentIndex.toDouble() < value;
+                      return Positioned(
+                        left: itemWidth * value + 5 - (movingLeft ? stretch : 0),
+                        top: 5, bottom: 5, width: itemWidth - 10 + stretch,
+                        child: DecoratedBox(decoration: BoxDecoration(
+                          color: _accent.withOpacity(.17),
+                          borderRadius: BorderRadius.circular(38),
+                          border: Border.all(color: _accent.withOpacity(.30)),
+                        )),
+                      );
+                    },
                   ),
                   Row(
                     children: [
@@ -83,8 +88,8 @@ class BottomNavigation extends StatelessWidget {
           borderRadius: BorderRadius.circular(40),
           onTap: () => setPage(index),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutBack,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

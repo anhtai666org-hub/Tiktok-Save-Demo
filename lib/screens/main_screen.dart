@@ -74,7 +74,13 @@ class _MainScreenState extends State<MainScreen> {
     const accent = Color(0xFFFF365D);
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 62,
+        toolbarHeight: 68,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: const Color(0xFF11131A),
+        shadowColor: Colors.black54,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF35303A))),
         titleSpacing: 18,
         title: Row(
           children: [
@@ -105,14 +111,26 @@ class _MainScreenState extends State<MainScreen> {
           ],
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () async {
-              await showAccountDialog(context);
-              if (mounted) setState(() {});
-            },
-            icon: Icon(SupabaseService.isSignedIn ? Icons.account_circle_rounded : Icons.login_rounded, size: 18),
-            label: Text(SupabaseService.isSignedIn ? 'Tài khoản' : 'Đăng nhập'),
-          ),
+          if (SupabaseService.isSignedIn)
+            FutureBuilder<Map<String, dynamic>>(
+              future: SupabaseService.loadProfile(),
+              builder: (context, snapshot) {
+                final avatar = (snapshot.data?['avatar_url'] ?? '').toString();
+                return Padding(padding: const EdgeInsets.only(right: 8), child: IconButton(
+                  tooltip: 'Tài khoản',
+                  onPressed: () async { await showAccountDialog(context); if (mounted) setState(() {}); },
+                  icon: CircleAvatar(radius: 17, backgroundColor: const Color(0xFF3A1D28),
+                    backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                    child: avatar.isEmpty ? const Icon(Icons.person_rounded, color: Color(0xFFFF8295), size: 20) : null),
+                ));
+              },
+            )
+          else
+            Padding(padding: const EdgeInsets.only(right: 8), child: TextButton.icon(
+              onPressed: () async { await showAccountDialog(context); if (mounted) setState(() {}); },
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: const Text('Đăng nhập'),
+            )),
           Padding(
             padding: const EdgeInsets.only(right: 13),
             child: Container(
@@ -168,7 +186,12 @@ class _MainScreenState extends State<MainScreen> {
                     ]),
                   ),
                 ),
-              Expanded(child: IndexedStack(index: _selectedPage, children: _pages)),
+              Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 4), child: DecoratedBox(
+                decoration: BoxDecoration(color: const Color(0xFF0D0F15), borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFF34303A)),
+                  boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 5))]),
+                child: ClipRRect(borderRadius: BorderRadius.circular(21), child: IndexedStack(index: _selectedPage, children: _pages)),
+              ))),
             ],
           ),
           Positioned(

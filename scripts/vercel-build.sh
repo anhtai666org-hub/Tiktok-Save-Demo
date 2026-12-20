@@ -58,6 +58,32 @@ identity = '''  <!-- LoadTik identity start -->
   <!-- LoadTik identity end -->
 '''
 html = html.replace("</head>", identity + "</head>", 1)
+# Configure the generated Flutter web manifest and installable app icons.
+import json, shutil
+manifest = Path("web/manifest.json")
+if manifest.exists():
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    data.update({
+        "name": "LoadTik - Tải video TikTok không logo",
+        "short_name": "LoadTik",
+        "description": "Tải video TikTok nhanh, sạch và đơn giản.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait-primary",
+        "background_color": "#090A0F",
+        "theme_color": "#FF365D",
+        "prefer_related_applications": False,
+        "icons": [
+            {"src": "icons/loadtik-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "icons/loadtik-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ],
+    })
+    Path("web/icons").mkdir(parents=True, exist_ok=True)
+    shutil.copy2("assets/icon.png", "web/icons/loadtik-192.png")
+    shutil.copy2("assets/icon.png", "web/icons/loadtik-512.png")
+    manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
 index.write_text(html, encoding="utf-8")
 PY
 

@@ -252,4 +252,119 @@ class SupabaseService {
     final row = await db.from('app_ai_memories').select('memory').maybeSingle();
     return (row?['memory'] ?? '').toString();
   }
+
+  static Future<Map<String, dynamic>> loadProfile() async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || user.isAnonymous) return {};
+    final row = await db.from('app_user_profiles')
+        .select('display_name,avatar_url,cover_url')
+        .eq('user_id', user.id).maybeSingle();
+    if (row != null) return Map<String, dynamic>.from(row);
+    return {'display_name': 'LoadTik User'};
+  }
+
+  static Future<void> saveProfile({
+    required String displayName,
+    String? avatarUrl,
+    String? coverUrl,
+  }) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || user.isAnonymous) {
+      throw Exception('Hãy đăng nhập để chỉnh sửa hồ sơ.');
+    }
+    final cleanName = displayName.trim();
+    if (cleanName.isEmpty) throw Exception('Tên hiển thị không được để trống.');
+    await db.auth.updateUser(UserAttributes(data: {'name': cleanName, 'display_name': cleanName}));
+    await db.from('app_user_profiles').upsert({
+      'user_id': user.id,
+      'display_name': cleanName,
+      'avatar_url': avatarUrl,
+      'cover_url': coverUrl,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  static Future<String> uploadProfileImage(List<int> bytes, String fileName, String mimeType) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || user.isAnonymous) {
+      throw Exception('Hãy đăng nhập để tải ảnh lên.');
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].contains(mimeType)) {
+      throw Exception('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
+    }
+    if (bytes.length > 5 * 1024 * 1024) throw Exception('Ảnh tối đa 5 MB.');
+    final extension = mimeType == 'image/png' ? 'png' : (mimeType == 'image/webp' ? 'webp' : 'jpg');
+    final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${fileName.hashCode.abs()}.$extension';
+    await db.storage.from('loadtik-profiles').uploadBinary(
+      path, bytes,
+      fileOptions: FileOptions(contentType: mimeType, upsert: true),
+    );
+    return db.storage.from('loadtik-profiles').getPublicUrl(path);
+  }
+
+  static Future<List<Map<String, dynamic>>> loadMediaItems() async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) return [];
+    final rows = await db.from('app_media_items')
+        .select('id,album_id,source_url,cover_url,title,author,media_type,is_favorite,created_at')
+        .order('created_at', ascending: false);
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> loadMediaAlbums() async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) return [];
+    final rows = await db.from('app_media_albums')
+        .select('id,name,created_at').order('created_at', ascending: false);
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  static Future<void> createMediaAlbum(String name) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) throw Exception('Không thể tạo album khi chưa có phiên người dùng.');
+    await db.from('app_media_albums').insert({'user_id': user.id, 'name': name.trim()});
+  }
+
+  static Future<void> saveMediaItem({
+    required String sourceUrl,
+    String? coverUrl,
+    required String title,
+    required String author,
+    required String mediaType,
+  }) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || sourceUrl.isEmpty) return;
+    await db.from('app_media_items').upsert({
+      'user_id': user.id,
+      'source_url': sourceUrl,
+      'cover_url': coverUrl,
+      'title': title,
+      'author': author,
+      'media_type': mediaType,
+    }, onConflict: 'user_id,source_url');
+  }
+
+  static Future<void> setMediaFavorite(String id, bool favorite) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) return;
+    await db.from('app_media_items').update({'is_favorite': favorite})
+        .eq('id', id).eq('user_id', user.id);
+  }
+
+  static Future<void> moveMediaToAlbum(String id, String? albumId) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null) return;
+    await db.from('app_media_items').update({'album_id': albumId})
+        .eq('id', id).eq('user_id', user.id);
+  }
+
 }

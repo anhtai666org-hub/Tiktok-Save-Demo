@@ -1,4 +1,6 @@
 import 'package:downloader_app/widgets/card.dart';
+import 'package:downloader_app/widgets/history/media_center_widget.dart';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'package:downloader_app/services/supabase_service.dart';
@@ -88,10 +90,34 @@ class _HistoryWidgetState extends State<HistoryWidget> {
             border: Border.all(color: _accent.withOpacity(.38)),
             boxShadow: [BoxShadow(color: _accent.withOpacity(.07), blurRadius: 16)],
           ),
-          child: Row(children: [
-            _tabButton('Tải xuống', Icons.download_rounded, 0),
-            _tabButton('Chat AI', Icons.auto_awesome_rounded, 1),
-          ]),
+          child: LayoutBuilder(builder: (context, constraints) {
+            final width = constraints.maxWidth / 3;
+            return SizedBox(height: 44, child: Stack(children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: _tab.toDouble()),
+                duration: const Duration(milliseconds: 560),
+                curve: Curves.elasticOut,
+                builder: (context, value, _) {
+                  final phase = ((value - value.floorToDouble()).abs() * 3.14159);
+                  final extra = 9.0 * math.sin(phase).abs();
+                  return Positioned(
+                    left: width * value + 2,
+                    top: 1, bottom: 1, width: width - 4 + extra,
+                    child: DecoratedBox(decoration: BoxDecoration(
+                      color: _accent.withOpacity(.19),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: _accent.withOpacity(.38)),
+                    )),
+                  );
+                },
+              ),
+              Row(children: [
+                _tabButton('Tải xuống', Icons.download_rounded, 0),
+                _tabButton('Media', Icons.perm_media_outlined, 1),
+                _tabButton('Chat AI', Icons.auto_awesome_rounded, 2),
+              ]),
+            ]));
+          }),
         ),
       ),
       Expanded(
@@ -135,7 +161,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                   },
                 ),
               )
-            : ValueListenableBuilder(
+            : _tab == 1 ? const MediaCenterWidget() : ValueListenableBuilder(
                 valueListenable: chatHistoryBox.listenable(),
                 builder: (context, Box box, _) {
                   final entries = box.toMap().entries.where((e) => e.key != '_memory' && e.value is Map).toList()
@@ -228,12 +254,11 @@ class _HistoryWidgetState extends State<HistoryWidget> {
         onTap: () => setState(() => _tab = index),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 260),
-          curve: Curves.easeInOutCubic,
+          curve: Curves.easeOutBack,
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? _accent.withOpacity(.17) : Colors.transparent,
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(25),
-            border: selected ? Border.all(color: _accent.withOpacity(.36)) : null,
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 16, color: selected ? const Color(0xFFFF8295) : Colors.white54),
