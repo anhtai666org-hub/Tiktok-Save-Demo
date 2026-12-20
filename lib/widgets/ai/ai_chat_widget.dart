@@ -216,6 +216,13 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     });
     await _saveChat();
     _scrollToBottom();
+    if (tiktokUrl != null) {
+      setState(() {
+        _messages.add({'role': 'assistant', 'text': 'Mình đã nhận được link TikTok. Bạn có muốn tải nội dung này không?', 'attachments': '[]', 'action': 'pending', 'url': tiktokUrl});
+        _isSending = false;
+      });
+      await _saveChat(); _scrollToBottom(); return;
+    }
     try {
       final recent = List<Map<String, String>>.from(_messages.length > 12 ? _messages.sublist(_messages.length - 12) : _messages);
       while (recent.isNotEmpty && recent.first['role'] != 'user') { recent.removeAt(0); }
@@ -725,13 +732,6 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
     });
     await _saveChat();
     _scrollToBottom();
-    if (tiktokUrl != null) {
-      setState(() {
-        _messages.add({'role': 'assistant', 'text': 'Mình đã nhận được link TikTok. Bạn có muốn tải nội dung này không?', 'attachments': '[]', 'action': 'pending', 'url': tiktokUrl});
-        _isSending = false;
-      });
-      await _saveChat(); _scrollToBottom(); return;
-    }
     try {
       final recent = List<Map<String, String>>.from(_messages.length > 12 ? _messages.sublist(_messages.length - 12) : _messages);
       while (recent.isNotEmpty && recent.first['role'] != 'user') { recent.removeAt(0); }
