@@ -51,6 +51,9 @@ class Data {
   CommerceInfo? commerceInfo;
   String? commercialVideoInfo;
   Author? author;
+  List<String> images = [];
+
+  bool get isPhotoPost => images.isNotEmpty;
 
   Data(
       {this.id,
@@ -77,7 +80,8 @@ class Data {
       this.isAd,
       this.commerceInfo,
       this.commercialVideoInfo,
-      this.author});
+      this.author,
+      this.images = const []});
 
   Data.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -110,6 +114,7 @@ class Data {
     commercialVideoInfo = json['commercial_video_info'];
     author =
         json['author'] != null ? new Author.fromJson(json['author']) : null;
+    images = _parseImageUrls(json['images'] ?? json['image_post_info']);
   }
 
   Map<String, dynamic> toJson() {
@@ -145,6 +150,7 @@ class Data {
     if (this.author != null) {
       data['author'] = this.author!.toJson();
     }
+    data['images'] = this.images;
     return data;
   }
 }
@@ -246,4 +252,32 @@ class Author {
     data['avatar'] = this.avatar;
     return data;
   }
+}
+
+
+List<String> _parseImageUrls(dynamic value) {
+  final result = <String>[];
+  void add(dynamic item) {
+    if (item is String && item.startsWith('http')) {
+      if (!result.contains(item)) result.add(item);
+    } else if (item is Map) {
+      final map = Map<String, dynamic>.from(item);
+      add(map['url'] ?? map['url_default'] ?? map['display_image']);
+      final urls = map['url_list'];
+      if (urls is List) {
+        for (final url in urls) { add(url); }
+      }
+    }
+  }
+
+  if (value is List) {
+    for (final item in value) { add(item); }
+  } else if (value is Map) {
+    final map = Map<String, dynamic>.from(value);
+    final list = map['images'];
+    if (list is List) {
+      for (final item in list) { add(item); }
+    }
+  }
+  return result;
 }
