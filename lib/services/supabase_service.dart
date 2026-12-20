@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -321,7 +322,7 @@ class SupabaseService {
     });
   }
 
-  static Future<String> uploadProfileImage(List<int> bytes, String fileName, String mimeType) async {
+  static Future<String> uploadProfileImage(Uint8List bytes, String fileName, String mimeType) async {
     final db = _db;
     final user = currentUser;
     if (db == null || user == null || user.isAnonymous) {
