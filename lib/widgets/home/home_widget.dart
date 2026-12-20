@@ -258,7 +258,9 @@ class _HomeWidgetState extends State<HomeWidget> {
                                   final data = snapshot.data!.data!;
                                   return Result(
                                     cover: data.originCover ?? data.cover ?? (data.images.isNotEmpty ? data.images.first : ''),
-                                    images: data.images,
+                                    images: data.images.map((image) => kIsWeb
+                                        ? Uri.base.resolve('/api/video').replace(queryParameters: {'url': image}).toString()
+                                        : image).toList(),
                                     author: data.author?.nickname ?? 'TikTok creator',
                                     title: data.title ?? '',
                                     play: kIsWeb && (data.play ?? '').isNotEmpty
