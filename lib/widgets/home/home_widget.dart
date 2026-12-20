@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class HomeWidget extends StatefulWidget {
-  const HomeWidget({super.key});
+  final ValueNotifier<String?> downloadRequest;
+  const HomeWidget({super.key, required this.downloadRequest});
 
   @override
   State<HomeWidget> createState() => _HomeWidgetState();
@@ -26,10 +27,20 @@ class _HomeWidgetState extends State<HomeWidget> {
   void initState() {
     super.initState();
     tiktokApiClient = TiktokApiClient(apiUrl: '');
+    widget.downloadRequest.addListener(_handleDownloadRequest);
+  }
+
+  void _handleDownloadRequest() {
+    final url = widget.downloadRequest.value;
+    if (url == null || url.isEmpty || !mounted) return;
+    tiktokLinkController.text = url;
+    _fetchVideo();
+    widget.downloadRequest.value = null;
   }
 
   @override
   void dispose() {
+    widget.downloadRequest.removeListener(_handleDownloadRequest);
     tiktokLinkController.dispose();
     super.dispose();
   }

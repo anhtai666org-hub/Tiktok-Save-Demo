@@ -18,6 +18,7 @@ class _MainScreenState extends State<MainScreen> {
   int _selectedPage = 0;
   bool _showAccountInvite = true;
   final ValueNotifier<String?> _selectedChatId = ValueNotifier(null);
+  final ValueNotifier<String?> _downloadRequest = ValueNotifier(null);
   late final List<Widget> _pages;
 
   @override
@@ -25,15 +26,22 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _loadAccountInvitePreference();
     _pages = [
-      const HomeWidget(),
+      HomeWidget(downloadRequest: _downloadRequest),
       HistoryWidget(onOpenChat: _openChat),
-      AiChatWidget(selectedSessionId: _selectedChatId),
+      AiChatWidget(selectedSessionId: _selectedChatId, onOpenDownload: _openDownloadFromAi),
     ];
   }
 
   Future<void> _loadAccountInvitePreference() async {
     final dismissed = Hive.box('appMetaBox').get('accountInviteDismissed') == true;
     if (mounted) setState(() => _showAccountInvite = !dismissed);
+  }
+
+  void _openDownloadFromAi(String url) {
+    setState(() => _selectedPage = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _downloadRequest.value = url;
+    });
   }
 
   void _openChat(String id) {
@@ -57,6 +65,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void dispose() {
     _selectedChatId.dispose();
+    _downloadRequest.dispose();
     super.dispose();
   }
 
