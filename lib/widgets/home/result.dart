@@ -36,6 +36,7 @@ class Result extends StatelessWidget {
           author: author,
           title: title,
           children: const [],
+          isPhoto: images.isNotEmpty,
         ),
         const SizedBox(height: 12),
         SizedBox(
