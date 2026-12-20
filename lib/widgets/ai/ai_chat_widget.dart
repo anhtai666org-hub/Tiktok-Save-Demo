@@ -127,7 +127,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       for (final file in result.files) {
         final bytes = file.bytes;
         if (bytes == null) continue;
-        var mime = file.mimeType ?? _guessMime(file.name);
+        var mime = _guessMime(file.name);
         if (mime == 'video/quicktime') mime = 'video/mov';
         if (!(mime.startsWith('image/') || mime.startsWith('video/'))) continue;
         total += bytes.length;
