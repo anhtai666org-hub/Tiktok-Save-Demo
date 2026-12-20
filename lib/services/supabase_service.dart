@@ -64,6 +64,8 @@ class SupabaseService {
 
     List<dynamic> downloads = [];
     List<dynamic> chats = [];
+    List<dynamic> albums = [];
+    List<dynamic> media = [];
     String memory = '';
     try {
       downloads = await db.from('app_download_history').select()
@@ -74,6 +76,12 @@ class SupabaseService {
           .eq('user_id', guest.id);
     } catch (_) {}
     try {
+      albums = await db.from('app_media_albums').select().eq('user_id', guest.id);
+    } catch (_) {}
+    try {
+      media = await db.from('app_media_items').select().eq('user_id', guest.id);
+    } catch (_) {}
+    try {
       final row = await db.from('app_ai_memories').select('memory')
           .eq('user_id', guest.id).maybeSingle();
       memory = row?['memory']?.toString() ?? '';
@@ -82,6 +90,8 @@ class SupabaseService {
     await box.put('payload', {
       'downloads': downloads,
       'chats': chats,
+      'albums': albums,
+      'media': media,
       'memory': memory,
     });
   }
@@ -118,6 +128,31 @@ class SupabaseService {
         'created_at': row['created_at'],
         'updated_at': row['updated_at'],
       });
+    }
+
+    final albumMap = <String, String>{};
+    final albums = (payload['albums'] as List? ?? []);
+    for (final value in albums) {
+      final row = Map<String, dynamic>.from(value as Map);
+      final created = await db.from('app_media_albums').insert({
+        'user_id': currentUser!.id,
+        'name': row['name'] ?? 'Album',
+      }).select('id').single();
+      albumMap[row['id'].toString()] = created['id'].toString();
+    }
+    final media = (payload['media'] as List? ?? []);
+    for (final value in media) {
+      final row = Map<String, dynamic>.from(value as Map);
+      await db.from('app_media_items').upsert({
+        'user_id': currentUser!.id,
+        'album_id': albumMap[row['album_id']?.toString()],
+        'source_url': row['source_url'],
+        'cover_url': row['cover_url'],
+        'title': row['title'] ?? '',
+        'author': row['author'] ?? '',
+        'media_type': row['media_type'] ?? 'video',
+        'is_favorite': row['is_favorite'] ?? false,
+      }, onConflict: 'user_id,source_url');
     }
 
     final memory = (payload['memory'] ?? '').toString();
