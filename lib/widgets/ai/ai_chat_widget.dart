@@ -189,7 +189,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   }
 
   String? _extractTikTokUrl(String text) {
-    final match = RegExp(r'https?://[^\\s]+', caseSensitive: false).firstMatch(text);
+    final match = RegExp(r'https?://[^\s]+', caseSensitive: false).firstMatch(text);
     if (match == null) return null;
     final raw = match.group(0)!.replaceAll(RegExp(r'[),.!?]+$'), '');
     final uri = Uri.tryParse(raw);
