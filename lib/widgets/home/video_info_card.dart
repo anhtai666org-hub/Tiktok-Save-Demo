@@ -6,6 +6,7 @@ class VideoInfoCard extends StatelessWidget {
   final String author;
   final String title;
   final List<Widget> children;
+  final bool isPhoto;
 
   const VideoInfoCard({
     super.key,
@@ -13,6 +14,7 @@ class VideoInfoCard extends StatelessWidget {
     required this.author,
     required this.title,
     required this.children,
+    this.isPhoto = false,
   });
 
   @override
@@ -69,7 +71,7 @@ class VideoInfoCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'VIDEO READY',
+                        isPhoto ? 'PHOTO POST READY' : 'VIDEO READY',
                         style: TextStyle(
                           color: colors.primary,
                           fontSize: 9,
