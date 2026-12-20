@@ -1,5 +1,6 @@
 import 'package:downloader_app/widgets/home/video_info_card.dart';
 import 'package:downloader_app/widgets/home/video_playback_screen.dart';
+import 'package:downloader_app/widgets/home/photo_post_screen.dart';
 import 'package:flutter/material.dart';
 
 class Result extends StatelessWidget {
@@ -10,6 +11,7 @@ class Result extends StatelessWidget {
   final String audioUrl;
   final String id;
   final String originalUrl;
+  final List<String> images;
 
   const Result({
     super.key,
@@ -20,6 +22,7 @@ class Result extends StatelessWidget {
     required this.audioUrl,
     required this.id,
     required this.originalUrl,
+    this.images = const [],
   });
 
   @override
@@ -38,9 +41,22 @@ class Result extends StatelessWidget {
         SizedBox(
           height: 52,
           child: OutlinedButton.icon(
-            onPressed: play.isEmpty
-                ? null
-                : () => Navigator.of(context).push(
+            onPressed: images.isNotEmpty
+                ? () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PhotoPostScreen(
+                          images: images,
+                          cover: cover,
+                          author: author,
+                          title: title,
+                          id: id,
+                          originalUrl: originalUrl,
+                        ),
+                      ),
+                    )
+                : play.isEmpty
+                    ? null
+                    : () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => VideoPlaybackScreen(
                           videoUrl: play,
@@ -54,7 +70,7 @@ class Result extends StatelessWidget {
                       ),
                     ),
             icon: const Icon(Icons.play_circle_outline_rounded),
-            label: const Text('CHUYỂN SANG TRANG TẢI',
+            label: Text(images.isNotEmpty ? 'XEM VÀ TẢI ẢNH' : 'CHUYỂN SANG TRANG TẢI',
                 style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .5)),
             style: OutlinedButton.styleFrom(
               foregroundColor: colors.primary,
