@@ -532,25 +532,19 @@ class _AiChatWidgetState extends State<AiChatWidget> {
 }
 
 class _TikTokInlinePreview extends StatefulWidget {
-  final String videoUrl;
-  final String cover;
+  final String videoUrl; final String cover;
   const _TikTokInlinePreview({required this.videoUrl, required this.cover});
-  @override
-  State<_TikTokInlinePreview> createState() => _TikTokInlinePreviewState();
+  @override State<_TikTokInlinePreview> createState() => _TikTokInlinePreviewState();
 }
 class _TikTokInlinePreviewState extends State<_TikTokInlinePreview> {
-  late final VideoPlayerController _controller;
-  bool _ready = false;
-  @override
-  void initState() {
+  late final VideoPlayerController _controller; bool _ready = false;
+  @override void initState() {
     super.initState();
     _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
     _controller.initialize().then((_) { if (mounted) setState(() => _ready = true); }).catchError((_) {});
   }
-  @override
-  void dispose() { _controller.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) => ClipRRect(
+  @override void dispose() { _controller.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(13),
     child: AspectRatio(
       aspectRatio: _ready && _controller.value.aspectRatio > 0 ? _controller.value.aspectRatio : 9 / 16,
@@ -559,15 +553,11 @@ class _TikTokInlinePreviewState extends State<_TikTokInlinePreview> {
         else if (widget.cover.isNotEmpty) Image.network(widget.cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF252936)))
         else Container(color: const Color(0xFF252936)),
         if (!_ready) const Center(child: CircularProgressIndicator(color: _accent))
-        else Center(child: IconButton.filledTonal(
-          onPressed: () => setState(() => _controller.value.isPlaying ? _controller.pause() : _controller.play()),
-          icon: Icon(_controller.value.isPlaying ? Icons.pause : Icons.play_arrow, size: 32),
-        )),
+        else Center(child: IconButton.filledTonal(onPressed: () => setState(() => _controller.value.isPlaying ? _controller.pause() : _controller.play()), icon: Icon(_controller.value.isPlaying ? Icons.pause : Icons.play_arrow, size: 32))),
       ]),
     ),
   );
 }
-
 class _VideoAttachmentDialog extends StatefulWidget {
   final List<int> bytes;
   final String mime;
@@ -620,8 +610,7 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
 }
 ), '');
     final uri = Uri.tryParse(raw);
-    if (uri == null || uri.scheme != 'https' ||
-        !(uri.host == 'tiktok.com' || uri.host.endsWith('.tiktok.com'))) return null;
+    if (uri == null || uri.scheme != 'https' || !(uri.host == 'tiktok.com' || uri.host.endsWith('.tiktok.com'))) return null;
     return uri.toString();
   }
 
@@ -634,9 +623,7 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
         original['action'] = 'declined';
         _messages.add({'role': 'assistant', 'text': 'Được thôi! Mình sẽ không tải nội dung này. Bạn cứ nhắn tiếp nhé.', 'attachments': '[]'});
       });
-      await _saveChat();
-      _scrollToBottom();
-      return;
+      await _saveChat(); _scrollToBottom(); return;
     }
     final url = original['url'] ?? '';
     setState(() {
@@ -644,8 +631,7 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
       _messages.add({'role': 'assistant', 'text': 'Đang tải dữ liệu video...', 'attachments': '[]', 'action': 'loading'});
       _isSending = true;
     });
-    await _saveChat();
-    _scrollToBottom();
+    await _saveChat(); _scrollToBottom();
     try {
       final uri = Uri.base.resolve('/api/tiktok').replace(queryParameters: {'url': url});
       final response = await http.get(uri).timeout(const Duration(seconds: 30));
@@ -654,9 +640,7 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
         throw Exception(body is Map ? (body['error'] ?? body['msg'] ?? 'Không lấy được dữ liệu TikTok.') : 'Dữ liệu TikTok không hợp lệ.');
       }
       final data = Tiktok.fromJson(body).data;
-      if (data == null || ((data.play ?? '').isEmpty && data.images.isEmpty)) {
-        throw Exception('Không tìm thấy video hoặc ảnh công khai trong liên kết này.');
-      }
+      if (data == null || ((data.play ?? '').isEmpty && data.images.isEmpty)) throw Exception('Không tìm thấy video hoặc ảnh công khai trong liên kết này.');
       String proxy(String source) => Uri.base.resolve('/api/video').replace(queryParameters: {'url': source}).toString();
       final preview = <String, dynamic>{
         'url': url, 'id': data.id ?? '', 'title': data.title ?? '',
@@ -675,17 +659,14 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
           ..['preview'] = jsonEncode(preview);
         original['action'] = 'accepted';
       });
-      await _saveChat();
-      _scrollToBottom();
+      await _saveChat(); _scrollToBottom();
     } catch (error) {
       if (!mounted) return;
       final loadingIndex = _messages.lastIndexWhere((m) => m['action'] == 'loading');
       setState(() {
-        if (loadingIndex >= 0) {
-          _messages[loadingIndex]
-            ..['action'] = 'failed'
-            ..['text'] = 'Mình chưa lấy được nội dung từ link này: ${error.toString().replaceFirst('Exception: ', '')}';
-        }
+        if (loadingIndex >= 0) _messages[loadingIndex]
+          ..['action'] = 'failed'
+          ..['text'] = 'Mình chưa lấy được nội dung từ link này: ${error.toString().replaceFirst('Exception: ', '')}';
       });
       await _saveChat();
     } finally {
@@ -695,13 +676,11 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
 
   Widget _downloadPrompt(Map<String, String> message, int index) {
     final action = message['action'] ?? '';
-    if (action == 'pending') {
-      return Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
-        Expanded(child: OutlinedButton(onPressed: _isSending ? null : () => _handleDownloadChoice(index, false), child: const Text('Không'))),
-        const SizedBox(width: 9),
-        Expanded(child: FilledButton(onPressed: _isSending ? null : () => _handleDownloadChoice(index, true), style: FilledButton.styleFrom(backgroundColor: _accent), child: const Text('Có'))),
-      ]));
-    }
+    if (action == 'pending') return Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+      Expanded(child: OutlinedButton(onPressed: _isSending ? null : () => _handleDownloadChoice(index, false), child: const Text('Không'))),
+      const SizedBox(width: 9),
+      Expanded(child: FilledButton(onPressed: _isSending ? null : () => _handleDownloadChoice(index, true), style: FilledButton.styleFrom(backgroundColor: _accent), child: const Text('Có'))),
+    ]));
     if (action == 'loading') return const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator(color: _accent, minHeight: 3));
     if (action == 'ready') {
       Map<String, dynamic> preview = {};
@@ -710,16 +689,13 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
       final play = (preview['play'] ?? '').toString();
       final isPhoto = images.isNotEmpty;
       return Padding(padding: const EdgeInsets.only(top: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (isPhoto)
-          ClipRRect(borderRadius: BorderRadius.circular(13), child: SizedBox(height: 260, child: PageView.builder(
-            itemCount: images.length,
-            itemBuilder: (_, i) => Image.network(images[i], fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
-          )))
-        else if (play.isNotEmpty) _TikTokInlinePreview(videoUrl: play, cover: (preview['cover'] ?? '').toString()),
+        if (isPhoto) ClipRRect(borderRadius: BorderRadius.circular(13), child: SizedBox(height: 260, child: PageView.builder(
+          itemCount: images.length,
+          itemBuilder: (_, i) => Image.network(images[i], fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
+        ))) else if (play.isNotEmpty) _TikTokInlinePreview(videoUrl: play, cover: (preview['cover'] ?? '').toString()),
         const SizedBox(height: 9),
         Text((preview['author'] ?? 'TikTok creator').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-        if ((preview['title'] ?? '').toString().isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(preview['title'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12))),
+        if ((preview['title'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(preview['title'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12))),
         const SizedBox(height: 10),
         SizedBox(height: 45, child: FilledButton.icon(
           onPressed: () => onOpenDownload((preview['url'] ?? '').toString()),
@@ -754,9 +730,7 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
         _messages.add({'role': 'assistant', 'text': 'Mình đã nhận được link TikTok. Bạn có muốn tải nội dung này không?', 'attachments': '[]', 'action': 'pending', 'url': tiktokUrl});
         _isSending = false;
       });
-      await _saveChat();
-      _scrollToBottom();
-      return;
+      await _saveChat(); _scrollToBottom(); return;
     }
     try {
       final recent = List<Map<String, String>>.from(_messages.length > 12 ? _messages.sublist(_messages.length - 12) : _messages);
