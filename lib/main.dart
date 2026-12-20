@@ -8,24 +8,16 @@ import 'package:hive_flutter/adapters.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
-  if (!Hive.isAdapterRegistered(1)) {
-    Hive.registerAdapter(HistoryAdapter());
-  }
+  if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(HistoryAdapter());
   await Hive.openBox('historyBox');
   await Hive.openBox('chatHistoryBox');
   await Hive.openBox('guestTransferBox');
   await Hive.openBox('appMetaBox');
   try {
     await SupabaseService.initialize();
-  } catch (_) {
-    // Keep local app features available if Supabase cannot initialize.
-  }
-  try {
     await SupabaseService.ensureGuestSession();
     await SupabaseService.completePendingGuestTransfer();
-  } catch (_) {
-    // Anonymous sign-in may need to be enabled in the Supabase dashboard.
-  }
+  } catch (_) {}
   await SupabaseService.clearExpiredGuestLocalData();
   runApp(const MyApp());
 }
@@ -35,61 +27,54 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const accent = Color(0xFFFF365D);
     final colors = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF8BFFB0),
+      seedColor: accent,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: const Color(0xFF8BFFB0),
-      secondary: const Color(0xFF7CE7FF),
-      surface: const Color(0xFF14171D),
+      primary: accent,
+      secondary: const Color(0xFFFF8295),
+      surface: const Color(0xFF171A22),
+      error: const Color(0xFFFF667A),
     );
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'TIKTOK SAVE - BY:NINA',
+      title: 'LoadTik',
+      themeMode: ThemeMode.dark,
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
         colorScheme: colors,
         fontFamily: GoogleFonts.outfit().fontFamily,
-        scaffoldBackgroundColor: const Color(0xFF08090D),
+        scaffoldBackgroundColor: const Color(0xFF090A0F),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF08090D),
+          backgroundColor: Color(0xFF090A0F),
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: false,
         ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF101217),
-          indicatorColor: const Color(0xFF8BFFB0).withOpacity(0.16),
-          labelTextStyle: MaterialStateProperty.resolveWith(
-            (states) => TextStyle(
-              fontSize: 11,
-              fontWeight: states.contains(MaterialState.selected)
-                  ? FontWeight.w700
-                  : FontWeight.w500,
-            ),
-          ),
+          backgroundColor: const Color(0xFF141720),
+          indicatorColor: accent.withOpacity(.16),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFF0D1015),
-          hintStyle: TextStyle(color: Colors.white.withOpacity(0.38)),
+          fillColor: const Color(0xFF10131B),
+          hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: Color(0xFF292F38)),
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: Color(0xFF303542)),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: Color(0xFF292F38)),
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: Color(0xFF303542)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: Color(0xFF8BFFB0), width: 1.3),
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: accent, width: 1.4),
           ),
         ),
       ),
-      themeMode: ThemeMode.dark,
       home: const MainScreen(),
     );
   }

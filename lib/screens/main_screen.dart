@@ -1,4 +1,3 @@
-import 'package:downloader_app/screens/settings_screen.dart';
 import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
@@ -6,11 +5,11 @@ import 'package:downloader_app/widgets/home/home_widget.dart';
 import 'package:downloader_app/widgets/account/account_dialog.dart';
 import 'package:downloader_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
-
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -18,11 +17,18 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedPage = 0;
   bool _showAccountInvite = true;
+  final ValueNotifier<String?> _selectedChatId = ValueNotifier(null);
+  late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
     _loadAccountInvitePreference();
+    _pages = [
+      const HomeWidget(),
+      HistoryWidget(onOpenChat: _openChat),
+      AiChatWidget(selectedSessionId: _selectedChatId),
+    ];
   }
 
   Future<void> _loadAccountInvitePreference() async {
@@ -30,162 +36,149 @@ class _MainScreenState extends State<MainScreen> {
     if (mounted) setState(() => _showAccountInvite = !dismissed);
   }
 
-  final _pages = const [
-    HomeWidget(),
-    HistoryWidget(),
-    AiChatWidget(),
-  ];
+  void _openChat(String id) {
+    setState(() => _selectedPage = 2);
+    _selectedChatId.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _selectedChatId.value = id;
+    });
+  }
 
-  void _setPage(int currentPage) {
-    setState(() => _selectedPage = currentPage);
+  void _showLockedSettings() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Tính năng chưa mở khoá'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _selectedChatId.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    const accent = Color(0xFFFF365D);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 62,
-        titleSpacing: 20,
+        titleSpacing: 18,
         title: Row(
           children: [
             Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(11),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFF365D), Color(0xFFFF7188)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [BoxShadow(color: accent.withOpacity(.24), blurRadius: 13)],
               ),
-              child: const Icon(
-                Icons.download_rounded,
-                color: Color(0xFF08090D),
-                size: 21,
-              ),
+              child: const Icon(Icons.download_rounded, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 11),
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'TIKTOK SAVE',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.3,
-                  ),
-                ),
+                Text('LOADTIK', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                 SizedBox(height: 2),
-                Text(
-                  'BY:NINA',
-                  style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.8,
-                    color: Color(0xFF8BFFB0),
-                  ),
-                ),
+                Text('FAST • CLEAN • SIMPLE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1.15, color: Color(0xFFFF8295))),
               ],
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Cài đặt',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
-          ),
           TextButton.icon(
             onPressed: () async {
               await showAccountDialog(context);
               if (mounted) setState(() {});
             },
-            icon: Icon(
-              SupabaseService.isSignedIn ? Icons.account_circle : Icons.login_rounded,
-              size: 17,
-            ),
+            icon: Icon(SupabaseService.isSignedIn ? Icons.account_circle_rounded : Icons.login_rounded, size: 18),
             label: Text(SupabaseService.isSignedIn ? 'Tài khoản' : 'Đăng nhập'),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 20),
+            padding: const EdgeInsets.only(right: 13),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF8BFFB0).withOpacity(0.10),
+                color: accent.withOpacity(.10),
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: accent.withOpacity(.24)),
               ),
-              child: const Row(
-                children: [
-                  Icon(Icons.circle, color: Color(0xFF8BFFB0), size: 7),
-                  SizedBox(width: 6),
-                  Text(
-                    'ONLINE',
-                    style: TextStyle(
-                      color: Color(0xFF8BFFB0),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ],
-              ),
+              child: const Row(children: [
+                Icon(Icons.circle, color: accent, size: 7),
+                SizedBox(width: 5),
+                Text('ONLINE', style: TextStyle(color: Color(0xFFFF8295), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .8)),
+              ]),
             ),
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          if (_showAccountInvite && !SupabaseService.isSignedIn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF171C24),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF8BFFB0).withOpacity(0.18)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.cloud_sync_outlined, size: 18, color: Color(0xFF8BFFB0)),
-                    const SizedBox(width: 9),
-                    const Expanded(
-                      child: Text(
-                        'Đăng nhập để đồng bộ lịch sử trên nhiều thiết bị.',
-                        style: TextStyle(fontSize: 11, color: Colors.white70),
+          Column(
+            children: [
+              if (_showAccountInvite && !SupabaseService.isSignedIn)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 7, 14, 0),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF171A22),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: accent.withOpacity(.25)),
+                    ),
+                    child: Row(children: [
+                      const Icon(Icons.cloud_sync_outlined, size: 18, color: Color(0xFFFF8295)),
+                      const SizedBox(width: 9),
+                      const Expanded(child: Text('Đăng nhập để đồng bộ lịch sử trên nhiều thiết bị.', style: TextStyle(fontSize: 11, color: Colors.white70))),
+                      TextButton(
+                        onPressed: () async {
+                          await showAccountDialog(context);
+                          if (mounted) setState(() {});
+                        },
+                        child: const Text('Đăng nhập', style: TextStyle(fontSize: 11)),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await showAccountDialog(context);
-                        if (mounted) setState(() {});
-                      },
-                      child: const Text('Đăng nhập', style: TextStyle(fontSize: 11)),
-                    ),
-                    IconButton(
-                      tooltip: 'Ẩn lời nhắc',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () async {
-                        await Hive.box('appMetaBox').put('accountInviteDismissed', true);
-                        if (mounted) setState(() => _showAccountInvite = false);
-                      },
-                      icon: const Icon(Icons.close, size: 17, color: Colors.white54),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Ẩn lời nhắc',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () async {
+                          await Hive.box('appMetaBox').put('accountInviteDismissed', true);
+                          if (mounted) setState(() => _showAccountInvite = false);
+                        },
+                        icon: const Icon(Icons.close, size: 17, color: Colors.white54),
+                      ),
+                    ]),
+                  ),
                 ),
+              Expanded(child: IndexedStack(index: _selectedPage, children: _pages)),
+            ],
+          ),
+          Positioned(
+            right: 17,
+            bottom: 76,
+            child: Material(
+              color: const Color(0xFF191C25),
+              shape: const CircleBorder(side: BorderSide(color: Color(0x66FF365D))),
+              elevation: 8,
+              child: IconButton(
+                tooltip: 'Cài đặt',
+                onPressed: _showLockedSettings,
+                icon: const Icon(Icons.settings_outlined, color: Color(0xFFFF8295), size: 20),
               ),
-            ),
-          Expanded(
-            child: IndexedStack(
-              index: _selectedPage,
-              children: _pages,
             ),
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigation(setPage: _setPage),
+      bottomNavigationBar: BottomNavigation(currentIndex: _selectedPage, setPage: (page) => setState(() => _selectedPage = page)),
     );
   }
 }

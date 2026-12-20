@@ -57,16 +57,32 @@ class SupabaseService {
 
   static Future<void> _captureGuestData() async {
     final db = _db;
-    if (db == null || !isGuest) return;
+    final guest = currentUser;
+    if (db == null || guest == null || !guest.isAnonymous) return;
     final box = Hive.box('guestTransferBox');
     if (box.containsKey('payload')) return;
-    final downloads = await db.from('app_download_history').select();
-    final chats = await db.from('app_chat_sessions').select();
-    final memoryRow = await db.from('app_ai_memories').select('memory').maybeSingle();
+
+    List<dynamic> downloads = [];
+    List<dynamic> chats = [];
+    String memory = '';
+    try {
+      downloads = await db.from('app_download_history').select()
+          .eq('user_id', guest.id);
+    } catch (_) {}
+    try {
+      chats = await db.from('app_chat_sessions').select()
+          .eq('user_id', guest.id);
+    } catch (_) {}
+    try {
+      final row = await db.from('app_ai_memories').select('memory')
+          .eq('user_id', guest.id).maybeSingle();
+      memory = row?['memory']?.toString() ?? '';
+    } catch (_) {}
+
     await box.put('payload', {
       'downloads': downloads,
       'chats': chats,
-      'memory': memoryRow?['memory']?.toString() ?? '',
+      'memory': memory,
     });
   }
 
@@ -114,8 +130,10 @@ class SupabaseService {
     if (db == null) throw Exception('Cloud chưa sẵn sàng.');
     await _captureGuestData();
     await db.auth.signUp(email: email.trim(), password: password);
-    await completePendingGuestTransfer();
-    if (isSignedIn) await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
+    if (isSignedIn) {
+      try { await completePendingGuestTransfer(); } catch (_) {}
+      await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
+    }
   }
 
   static Future<void> signIn(String email, String password) async {
@@ -123,7 +141,11 @@ class SupabaseService {
     if (db == null) throw Exception('Cloud chưa sẵn sàng.');
     await _captureGuestData();
     await db.auth.signInWithPassword(email: email.trim(), password: password);
-    await completePendingGuestTransfer();
+    try {
+      await completePendingGuestTransfer();
+    } catch (_) {
+      // Keep the transfer payload so it can be retried without blocking sign-in.
+    }
     await Hive.box('appMetaBox').delete('guestLocalExpiresAt');
   }
 
@@ -193,6 +215,24 @@ class SupabaseService {
         .select('id,title,messages,created_at,updated_at')
         .order('updated_at', ascending: false);
     return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  static Future<void> updateChatTitle(String id, String title) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || id.isEmpty) return;
+    await db.from('app_chat_sessions').update({
+      'title': title,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id).eq('user_id', user.id);
+  }
+
+  static Future<void> deleteChat(String id) async {
+    final db = _db;
+    final user = currentUser;
+    if (db == null || user == null || id.isEmpty) return;
+    await db.from('app_chat_sessions').delete()
+        .eq('id', id).eq('user_id', user.id);
   }
 
   static Future<void> saveMemory(String memory) async {
