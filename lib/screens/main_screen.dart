@@ -101,7 +101,7 @@ class _MainScreenState extends State<MainScreen> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [BoxShadow(color: accent.withOpacity(.24), blurRadius: 13)],
               ),
-              child: const Icon(Icons.download_rounded, color: Colors.white, size: 22),
+              child: const Icon(Icons.widgets_rounded, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 11),
             const Column(

@@ -33,7 +33,7 @@ class BottomNavigation extends StatelessWidget {
             final width = constraints.maxWidth / _items.length;
             return Stack(children: [
               TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: currentIndex.toDouble(), end: currentIndex.toDouble()),
+                tween: Tween<double>(begin: 0, end: currentIndex.toDouble()),
                 duration: const Duration(milliseconds: 560),
                 curve: Curves.elasticOut,
                 builder: (context, value, _) {

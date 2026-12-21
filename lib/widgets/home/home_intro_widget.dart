@@ -70,7 +70,7 @@ class _Feature extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: const Color(0xFF171A22), borderRadius: BorderRadius.circular(18), border: Border.all(const Color(0x55FF365D))),
+    decoration: BoxDecoration(color: const Color(0xFF171A22), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x55FF365D))),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(icon, color: const Color(0xFFFF8295), size: 22), const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
