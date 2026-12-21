@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class HomeIntroWidget extends StatelessWidget {
   const HomeIntroWidget({super.key});
-  static const Color(0xFFB7B4BE) = Color(0xFFB7B4BE);
+  static const _muted = Color(0xFFB7B4BE);
 
   @override
   Widget build(BuildContext context) {
