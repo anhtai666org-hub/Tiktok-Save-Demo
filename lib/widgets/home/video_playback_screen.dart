@@ -109,6 +109,10 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
           author: widget.author,
           title: widget.title,
           filePath: path,
+          mediaType: 'video',
+          audioUrl: widget.audioUrl,
+          filePaths: [path],
+          sourceUrl: widget.originalUrl,
         ));
         await SupabaseService.touchGuestLocalExpiry();
         try {
@@ -118,6 +122,7 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
             coverUrl: widget.cover,
             author: widget.author,
             title: widget.title,
+            mediaType: 'video',
           );
         } catch (_) {
           // Keep the completed local download even if cloud sync is unavailable.
@@ -155,7 +160,29 @@ class _VideoPlaybackScreenState extends State<VideoPlaybackScreen> {
       onProgress: (value) {
         if (mounted) setState(() => _progress = value);
       },
-      onComplete: (_) {
+      onComplete: (path) async {
+        await _historyBox.add(History(
+          cover: widget.cover,
+          author: widget.author,
+          title: widget.title,
+          filePath: path,
+          mediaType: 'audio',
+          audioPath: path,
+          audioUrl: widget.audioUrl,
+          filePaths: [path],
+          sourceUrl: widget.originalUrl,
+        ));
+        await SupabaseService.touchGuestLocalExpiry();
+        try {
+          await SupabaseService.saveDownload(
+            sourceUrl: widget.originalUrl,
+            videoId: '${widget.id}-audio',
+            coverUrl: widget.cover,
+            author: widget.author,
+            title: widget.title,
+            mediaType: 'audio',
+          );
+        } catch (_) {}
         if (mounted) {
           setState(() {
             _isDownloading = false;

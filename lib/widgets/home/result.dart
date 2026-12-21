@@ -52,6 +52,7 @@ class Result extends StatelessWidget {
                           title: title,
                           id: id,
                           originalUrl: originalUrl,
+                          audioUrl: audioUrl,
                         ),
                       ),
                     )

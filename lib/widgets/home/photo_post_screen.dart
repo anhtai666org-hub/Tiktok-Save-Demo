@@ -17,6 +17,7 @@ class PhotoPostScreen extends StatefulWidget {
   final String title;
   final String id;
   final String originalUrl;
+  final String audioUrl;
 
   const PhotoPostScreen({
     super.key,
@@ -26,6 +27,7 @@ class PhotoPostScreen extends StatefulWidget {
     required this.title,
     required this.id,
     required this.originalUrl,
+    this.audioUrl = '',
   });
 
   @override
@@ -38,6 +40,8 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
   int? _downloadingIndex;
   double _progress = 0;
   String _status = '';
+  bool _batchMode = false;
+  final List<String> _batchPaths = [];
 
   @override
   void initState() {
@@ -64,24 +68,24 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
         if (mounted) setState(() => _progress = value);
       },
       onComplete: (path) async {
-        try {
-          await _historyBox.add(History(
-            cover: url,
-            author: widget.author,
-            title: widget.title,
-            filePath: path,
-          ));
-          await SupabaseService.touchGuestLocalExpiry();
+        if (_batchMode) {
+          _batchPaths.add(path);
+        } else {
           try {
+            await _historyBox.add(History(
+              cover: url, author: widget.author, title: widget.title,
+              filePath: path, mediaType: 'image', imageUrls: [url],
+              filePaths: [path], sourceUrl: widget.originalUrl,
+            ));
+            await SupabaseService.touchGuestLocalExpiry();
             await SupabaseService.saveDownload(
               sourceUrl: widget.originalUrl,
               videoId: '${widget.id}-photo-${index + 1}',
-              coverUrl: url,
-              author: widget.author,
-              title: widget.title,
+              coverUrl: url, author: widget.author, title: widget.title,
+              mediaType: 'image',
             );
           } catch (_) {}
-        } catch (_) {}
+        }
         if (!completer.isCompleted) completer.complete(true);
       },
       onError: (error) {
@@ -105,6 +109,8 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
   Future<void> _downloadAll() async {
     if (_downloadingIndex != null) return;
     var completed = 0;
+    _batchMode = true;
+    _batchPaths.clear();
     for (var i = 0; i < widget.images.length; i++) {
       if (!mounted) return;
       final success = await _downloadImage(i);
@@ -113,11 +119,58 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
         await Future<void>.delayed(const Duration(milliseconds: 350));
       }
     }
+    _batchMode = false;
+    if (_batchPaths.isNotEmpty) {
+      await _historyBox.add(History(
+        cover: widget.cover, author: widget.author, title: widget.title,
+        filePath: _batchPaths.first, mediaType: 'image_collection',
+        imageUrls: List<String>.from(widget.images),
+        filePaths: List<String>.from(_batchPaths),
+        sourceUrl: widget.originalUrl,
+      ));
+      await SupabaseService.touchGuestLocalExpiry();
+      try {
+        await SupabaseService.saveDownload(
+          sourceUrl: widget.originalUrl, videoId: '${widget.id}-photo-set',
+          coverUrl: widget.cover, author: widget.author, title: widget.title,
+          mediaType: 'image_collection',
+        );
+      } catch (_) {}
+    }
     if (mounted) {
       setState(() {
         _status = 'Đã tải $completed/${widget.images.length} ảnh.';
       });
     }
+  }
+
+  Future<void> _downloadAudio() async {
+    if (_downloadingIndex != null || widget.audioUrl.isEmpty) return;
+    setState(() { _downloadingIndex = -1; _progress = 0; _status = 'Đang tải âm thanh...'; });
+    final completer = Completer<bool>();
+    await downloader.downloadVideo(
+      widget.audioUrl, 'LoadTik-${widget.id}-audio.mp3',
+      onProgress: (value) { if (mounted) setState(() => _progress = value); },
+      onComplete: (path) async {
+        await _historyBox.add(History(
+          cover: widget.cover, author: widget.author, title: widget.title,
+          filePath: path, mediaType: 'audio', audioPath: path,
+          audioUrl: widget.audioUrl, filePaths: [path], sourceUrl: widget.originalUrl,
+        ));
+        await SupabaseService.touchGuestLocalExpiry();
+        try {
+          await SupabaseService.saveDownload(
+            sourceUrl: widget.originalUrl, videoId: '${widget.id}-audio',
+            coverUrl: widget.cover, author: widget.author, title: widget.title,
+            mediaType: 'audio',
+          );
+        } catch (_) {}
+        if (!completer.isCompleted) completer.complete(true);
+      },
+      onError: (_) { if (!completer.isCompleted) completer.complete(false); },
+    );
+    final success = await completer.future;
+    if (mounted) setState(() { _downloadingIndex = null; _progress = success ? 100 : 0; _status = success ? 'Đã tải âm thanh.' : 'Tải âm thanh thất bại.'; });
   }
 
   @override
@@ -218,6 +271,14 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
                         ),
                       ),
                     ),
+                    if (widget.audioUrl.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(height: 52, child: OutlinedButton.icon(
+                        onPressed: _downloadingIndex == null ? _downloadAudio : null,
+                        icon: const Icon(Icons.music_note_rounded),
+                        label: const Text('TẢI ÂM THANH (MP3)', style: TextStyle(fontWeight: FontWeight.w900)),
+                      )),
+                    ],
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 52,
