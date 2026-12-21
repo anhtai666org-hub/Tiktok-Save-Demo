@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/widgets/home/video_playback_screen.dart';
 import 'package:hive/hive.dart';
@@ -67,6 +68,14 @@ class _MyCardState extends State<MyCard> {
       return;
     }
     if (widget.mediaType == 'video') {
+      if (!kIsWeb) {
+        final opened = await fileActions.openSavedFile(widget.filePath);
+        if (!mounted) return;
+        if (!opened) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không thể mở video đã lưu.')),
+        );
+        return;
+      }
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => VideoPlaybackScreen(
         videoUrl: widget.filePath, audioUrl: widget.audioUrl, cover: widget.cover,

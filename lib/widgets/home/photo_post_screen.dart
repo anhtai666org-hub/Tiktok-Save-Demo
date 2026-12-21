@@ -71,20 +71,7 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
         if (_batchMode) {
           _batchPaths.add(path);
         } else {
-          try {
-            await _historyBox.add(History(
-              cover: url, author: widget.author, title: widget.title,
-              filePath: path, mediaType: 'image', imageUrls: [url],
-              filePaths: [path], sourceUrl: widget.originalUrl,
-            ));
-            await SupabaseService.touchGuestLocalExpiry();
-            await SupabaseService.saveDownload(
-              sourceUrl: widget.originalUrl,
-              videoId: '${widget.id}-photo-${index + 1}',
-              coverUrl: url, author: widget.author, title: widget.title,
-              mediaType: 'image',
-            );
-          } catch (_) {}
+          await _saveImageRecord([path]);
         }
         if (!completer.isCompleted) completer.complete(true);
       },
@@ -120,27 +107,49 @@ class _PhotoPostScreenState extends State<PhotoPostScreen> {
       }
     }
     _batchMode = false;
-    if (_batchPaths.isNotEmpty) {
-      await _historyBox.add(History(
-        cover: widget.cover, author: widget.author, title: widget.title,
-        filePath: _batchPaths.first, mediaType: 'image_collection',
-        imageUrls: List<String>.from(widget.images),
-        filePaths: List<String>.from(_batchPaths),
-        sourceUrl: widget.originalUrl,
-      ));
-      await SupabaseService.touchGuestLocalExpiry();
-      try {
-        await SupabaseService.saveDownload(
-          sourceUrl: widget.originalUrl, videoId: '${widget.id}-photo-set',
-          coverUrl: widget.cover, author: widget.author, title: widget.title,
-          mediaType: 'image_collection',
-        );
-      } catch (_) {}
-    }
+    if (_batchPaths.isNotEmpty) await _saveImageRecord(_batchPaths);
     if (mounted) {
       setState(() {
         _status = 'Đã tải $completed/${widget.images.length} ảnh.';
       });
+    }
+  }
+
+  Future<void> _saveImageRecord(List<String> downloadedPaths) async {
+    final existingIndex = _historyBox.values.toList().indexWhere((value) =>
+      value is History && value.sourceUrl == widget.originalUrl &&
+      value.mediaType == 'image_collection');
+    final old = existingIndex >= 0 ? _historyBox.getAt(existingIndex) as History : null;
+    final paths = <String>{...?old?.filePaths, ...downloadedPaths}.toList();
+    final record = History(
+      cover: widget.cover,
+      author: widget.author,
+      title: widget.title,
+      filePath: paths.first,
+      mediaType: 'image_collection',
+      audioUrl: widget.audioUrl,
+      imageUrls: List<String>.from(widget.images),
+      filePaths: paths,
+      sourceUrl: widget.originalUrl,
+      isFavorite: old?.isFavorite ?? false,
+    );
+    if (existingIndex >= 0) {
+      await _historyBox.putAt(existingIndex, record);
+    } else {
+      await _historyBox.add(record);
+    }
+    await SupabaseService.touchGuestLocalExpiry();
+    if (existingIndex < 0) {
+      try {
+        await SupabaseService.saveDownload(
+          sourceUrl: widget.originalUrl,
+          videoId: '${widget.id}-photo-set',
+          coverUrl: widget.cover,
+          author: widget.author,
+          title: widget.title,
+          mediaType: 'image_collection',
+        );
+      } catch (_) {}
     }
   }
 
