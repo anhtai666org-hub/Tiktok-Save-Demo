@@ -2,6 +2,9 @@ import 'package:downloader_app/widgets/ai/ai_chat_widget.dart';
 import 'package:downloader_app/widgets/bottom_navigation.dart';
 import 'package:downloader_app/widgets/history/history_widget.dart';
 import 'package:downloader_app/widgets/home/home_widget.dart';
+import 'package:downloader_app/widgets/home/home_intro_widget.dart';
+import 'package:downloader_app/widgets/live_photo/live_photo_widget.dart';
+import 'package:downloader_app/widgets/draggable_settings_button.dart';
 import 'package:downloader_app/widgets/account/account_dialog.dart';
 import 'package:downloader_app/services/supabase_service.dart';
 import 'package:flutter/material.dart';
@@ -26,9 +29,11 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _loadAccountInvitePreference();
     _pages = [
+      const HomeIntroWidget(),
       HomeWidget(downloadRequest: _downloadRequest),
       HistoryWidget(onOpenChat: _openChat),
       AiChatWidget(selectedSessionId: _selectedChatId, onOpenDownload: _openDownloadFromAi),
+      const LivePhotoWidget(),
     ];
   }
 
@@ -38,14 +43,14 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _openDownloadFromAi(String url) {
-    setState(() => _selectedPage = 0);
+    setState(() => _selectedPage = 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _downloadRequest.value = url;
     });
   }
 
   void _openChat(String id) {
-    setState(() => _selectedPage = 2);
+    setState(() => _selectedPage = 3);
     _selectedChatId.value = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _selectedChatId.value = id;
@@ -103,9 +108,9 @@ class _MainScreenState extends State<MainScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('LOADTIK', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                Text('MULTIPURPOSE TOOL', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
                 SizedBox(height: 2),
-                Text('FAST • CLEAN • SIMPLE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1.15, color: Color(0xFFFF8295))),
+                Text('TOOLS • MEDIA • AI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1.15, color: Color(0xFFFF8295))),
               ],
             ),
           ],
@@ -194,20 +199,7 @@ class _MainScreenState extends State<MainScreen> {
               ))),
             ],
           ),
-          Positioned(
-            right: 17,
-            bottom: 76,
-            child: Material(
-              color: const Color(0xFF191C25),
-              shape: const CircleBorder(side: BorderSide(color: Color(0x66FF365D))),
-              elevation: 8,
-              child: IconButton(
-                tooltip: 'Cài đặt',
-                onPressed: _showLockedSettings,
-                icon: const Icon(Icons.settings_outlined, color: Color(0xFFFF8295), size: 20),
-              ),
-            ),
-          ),
+          const DraggableSettingsButton(onPressed: _showLockedSettings),
         ],
       ),
       bottomNavigationBar: BottomNavigation(currentIndex: _selectedPage, setPage: (page) => setState(() => _selectedPage = page)),
