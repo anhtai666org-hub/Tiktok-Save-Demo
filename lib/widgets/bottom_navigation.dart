@@ -40,7 +40,7 @@ class BottomNavigation extends StatelessWidget {
                   final phase = (value - value.floorToDouble()).abs() * math.pi;
                   final stretch = 10.0 * math.sin(phase).abs();
                   return Positioned(
-                    left: (width * value + 3).clamp(2.0, constraints.maxWidth - width + 1),
+                    left: (width * value + 3).clamp(2.0, constraints.maxWidth - width + 1).toDouble(),
                     top: 3, bottom: 3, width: width - 6 + stretch,
                     child: DecoratedBox(decoration: BoxDecoration(
                       color: _accent.withOpacity(.17),
