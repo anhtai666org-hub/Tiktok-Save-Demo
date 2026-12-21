@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class HomeIntroWidget extends StatelessWidget {
   const HomeIntroWidget({super.key});
-  static const _muted = Color(0xFFB7B4BE);
+  static const Color(0xFFB7B4BE) = Color(0xFFB7B4BE);
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +24,7 @@ class HomeIntroWidget extends StatelessWidget {
               SizedBox(height: 12),
               Text('Một nơi cho nhiều công cụ.', style: TextStyle(fontSize: 27, height: 1.12, fontWeight: FontWeight.w900)),
               SizedBox(height: 10),
-              Text('Multipurpose Tool tập hợp công cụ tải nội dung, quản lý media, trợ lý AI và xử lý ảnh động trong cùng một giao diện. Mỗi công cụ nằm ở một mục riêng trên thanh điều hướng.', style: TextStyle(color: _muted, height: 1.6, fontSize: 13)),
+              Text('Multipurpose Tool tập hợp công cụ tải nội dung, quản lý media, trợ lý AI và xử lý ảnh động trong cùng một giao diện. Mỗi công cụ nằm ở một mục riêng trên thanh điều hướng.', style: TextStyle(color: Color(0xFFB7B4BE), height: 1.6, fontSize: 13)),
             ]),
           ),
           const SizedBox(height: 22),
@@ -76,7 +76,7 @@ class _Feature extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
         const SizedBox(height: 5),
-        Text(body, style: const TextStyle(color: _muted, fontSize: 11, height: 1.55)),
+        Text(body, style: const TextStyle(color: Color(0xFFB7B4BE), fontSize: 11, height: 1.55)),
       ])),
     ]),
   );
@@ -96,7 +96,7 @@ class _GuideStep extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
         const SizedBox(height: 4),
-        Text(body, style: const TextStyle(color: _muted, fontSize: 11, height: 1.5)),
+        Text(body, style: const TextStyle(color: Color(0xFFB7B4BE), fontSize: 11, height: 1.5)),
       ])),
     ]),
   );
