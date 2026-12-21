@@ -44,7 +44,7 @@ class HomeIntroWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(color: const Color(0xFF171A22), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
-            child: const Text('Lưu ý: khả năng tải xuống và hỗ trợ định dạng phụ thuộc trình duyệt, thiết bị, quyền truy cập tệp và dịch vụ nguồn. Không phải liên kết nào cũng có thể xử lý thành công.', style: TextStyle(color: _muted, fontSize: 11, height: 1.55)),
+            child: const Text('Lưu ý: khả năng tải xuống và hỗ trợ định dạng phụ thuộc trình duyệt, thiết bị, quyền truy cập tệp và dịch vụ nguồn. Không phải liên kết nào cũng có thể xử lý thành công.', style: TextStyle(color: const Color(0xFFB7B4BE), fontSize: 11, height: 1.55)),
           ),
         ]),
       )),

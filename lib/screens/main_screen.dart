@@ -199,7 +199,7 @@ class _MainScreenState extends State<MainScreen> {
               ))),
             ],
           ),
-          const DraggableSettingsButton(onPressed: _showLockedSettings),
+          DraggableSettingsButton(onPressed: _showLockedSettings),
         ],
       ),
       bottomNavigationBar: BottomNavigation(currentIndex: _selectedPage, setPage: (page) => setState(() => _selectedPage = page)),
