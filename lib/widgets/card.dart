@@ -130,8 +130,8 @@ class _MyCardState extends State<MyCard> {
       decoration: BoxDecoration(
         color: const Color(0xFF171A22),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0x66FF7188)),
-        boxShadow: [BoxShadow(color: const Color(0xFFFF365D).withOpacity(.055), blurRadius: 12)],
+        border: Border.all(color: const Color(0x663478F6)),
+        boxShadow: [BoxShadow(color: const Color(0xFF3478F6).withOpacity(.055), blurRadius: 12)],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(28),
@@ -146,7 +146,7 @@ class _MyCardState extends State<MyCard> {
           )),
           const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_typeLabel, style: const TextStyle(color: Color(0xFFFF8295), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            Text(_typeLabel, style: const TextStyle(color: Color(0xFF83B5FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
             const SizedBox(height: 4),
             Text(widget.author, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
             const SizedBox(height: 3),
@@ -155,7 +155,7 @@ class _MyCardState extends State<MyCard> {
           IconButton(tooltip: item.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
             onPressed: _toggleFavorite,
             icon: Icon(item.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: item.isFavorite ? const Color(0xFFFF365D) : Colors.white54, size: 19)),
+              color: item.isFavorite ? const Color(0xFF3478F6) : Colors.white54, size: 19)),
           IconButton(tooltip: 'Xóa tệp', onPressed: _delete,
             icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54, size: 19)),
         ])),

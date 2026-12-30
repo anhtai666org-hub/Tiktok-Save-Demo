@@ -5,7 +5,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 import 'package:video_player/video_player.dart';
-import 'package:downloader_app/services/supabase_service.dart';
 import 'package:downloader_app/models/Tiktok.dart';
 
 class AiChatWidget extends StatefulWidget {
@@ -17,7 +16,7 @@ class AiChatWidget extends StatefulWidget {
 }
 
 class _AiChatWidgetState extends State<AiChatWidget> {
-  static const _accent = Color(0xFFFF365D);
+  static const _accent = Color(0xFF3478F6);
   static const _maxAttachmentBytes = 2500000;
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
@@ -34,7 +33,6 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     _box = Hive.box('chatHistoryBox');
     _memory = (_box.get('_memory') ?? '').toString();
     _restoreLatest();
-    _restoreCloudData();
     widget.selectedSessionId.addListener(_onExternalSessionSelected);
   }
 
@@ -43,37 +41,6 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     if (id != null && id.isNotEmpty) _openSession(id);
   }
 
-  Future<void> _restoreCloudData() async {
-    try {
-      final cloudMemory = await SupabaseService.loadMemory();
-      if (cloudMemory.isNotEmpty) {
-        _memory = cloudMemory;
-        await _box.put('_memory', _memory);
-      }
-      final cloudChats = await SupabaseService.loadChats();
-      for (final chat in cloudChats) {
-        final id = chat['id']?.toString();
-        if (id == null || id.isEmpty || _box.containsKey(id)) continue;
-        final updated = DateTime.tryParse(chat['updated_at']?.toString() ?? '') ?? DateTime.now();
-        await _box.put(id, {
-          'title': chat['title'] ?? 'Cuộc trò chuyện mới',
-          'updatedAt': updated.millisecondsSinceEpoch,
-          'messages': (chat['messages'] as List? ?? []).map((message) => {
-            'role': (message['role'] ?? 'user').toString(),
-            'text': (message['text'] ?? '').toString(),
-            'attachments': message['attachments'] is String
-                ? message['attachments'].toString()
-                : jsonEncode(message['attachments'] ?? []),
-          }).toList(),
-        });
-      }
-      if (mounted && _messages.isEmpty) {
-        _messages.clear();
-        _restoreLatest();
-        setState(() {});
-      }
-    } catch (_) {}
-  }
 
   void _restoreLatest() {
     final entries = _box.toMap().entries
@@ -177,14 +144,12 @@ class _AiChatWidgetState extends State<AiChatWidget> {
     final savedTitle = title.length > 42 ? '${title.substring(0, 42)}…' : title;
     final updatedAt = DateTime.now();
     final savedMessages = _messages.map((m) => Map<String, String>.from(m)).toList();
-    await SupabaseService.touchGuestLocalExpiry();
     await _box.put(_sessionId, {
       'title': savedTitle,
       'updatedAt': updatedAt.millisecondsSinceEpoch,
       'messages': savedMessages,
     });
     try {
-      await SupabaseService.saveChat(id: _sessionId!, title: savedTitle, messages: savedMessages, updatedAt: updatedAt);
     } catch (_) {}
   }
 
@@ -198,8 +163,17 @@ class _AiChatWidgetState extends State<AiChatWidget> {
   }
 
   Future<void> _sendMessage() async {
-    final text = _controller.text.trim();
+    var text = _controller.text.trim();
     if ((text.isEmpty && _pendingAttachments.isEmpty) || _isSending) return;
+    if (text.isEmpty && _pendingAttachments.isNotEmpty) {
+      final hasVideo = _pendingAttachments.any((item) => item['mime']!.startsWith('video/'));
+      final hasImage = _pendingAttachments.any((item) => item['mime']!.startsWith('image/'));
+      text = hasVideo && hasImage
+        ? 'Hãy phân tích cả ảnh và video đính kèm, mô tả nội dung và những điểm đáng chú ý.'
+        : hasVideo
+          ? 'Hãy phân tích video đính kèm, tóm tắt diễn biến, mô tả hình ảnh, âm thanh và các mốc thời gian đáng chú ý.'
+          : 'Hãy phân tích ảnh đính kèm, mô tả nội dung, đọc chữ nhìn thấy được và nêu các chi tiết nổi bật.';
+    }
     _sessionId ??= const Uuid().v4();
     final tiktokUrl = _pendingAttachments.isEmpty ? _extractTikTokUrl(text) : null;
     final attachments = _pendingAttachments.map((item) => Map<String, String>.from(item)).toList();
@@ -225,8 +199,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       return;
     }
     try {
-      final profile = await SupabaseService.loadProfile();
-      final displayName = (profile['display_name'] ?? 'bạn').toString().trim();
+      const displayName = 'bạn';
       final recent = List<Map<String, String>>.from(_messages.length > 12 ? _messages.sublist(_messages.length - 12) : _messages);
       while (recent.isNotEmpty && recent.first['role'] != 'user') { recent.removeAt(0); }
       final response = await http.post(
@@ -259,7 +232,6 @@ class _AiChatWidgetState extends State<AiChatWidget> {
       });
       if (_memory.isNotEmpty) {
         await _box.put('_memory', _memory);
-        try { await SupabaseService.saveMemory(_memory); } catch (_) {}
       }
       await _saveChat();
       _scrollToBottom();
@@ -404,7 +376,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                     border: Border.all(color: _accent.withOpacity(.25)),
                   ),
                   child: ListTile(
-                    leading: const Icon(Icons.forum_rounded, color: Color(0xFFFF8295)),
+                    leading: const Icon(Icons.forum_rounded, color: Color(0xFF83B5FF)),
                     title: Text((entry.value as Map)['title']?.toString() ?? 'Chat AI', maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text((((entry.value as Map)['messages'] as List?)?.lastOrNull?['text'] ?? '').toString(),
                         maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -477,7 +449,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                   ? Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image))
                   : Stack(fit: StackFit.expand, children: [
                       Container(color: const Color(0xFF242936), child: const Icon(Icons.movie_rounded, size: 35, color: Colors.white70)),
-                      const Align(alignment: Alignment.center, child: Icon(Icons.play_circle_fill_rounded, size: 34, color: Color(0xFFFF8295))),
+                      const Align(alignment: Alignment.center, child: Icon(Icons.play_circle_fill_rounded, size: 34, color: Color(0xFF83B5FF))),
                     ]),
             ),
           );
@@ -511,7 +483,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
         child: Row(children: [
           Container(width: 40, height: 40,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFFF365D), Color(0xFFFF8295)]),
+              gradient: const LinearGradient(colors: [Color(0xFF3478F6), Color(0xFF83B5FF)]),
               borderRadius: BorderRadius.circular(13),
               boxShadow: [BoxShadow(color: _accent.withOpacity(.18), blurRadius: 14)],
             ),
@@ -522,7 +494,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
             SizedBox(height: 2),
             Text('Mia 5.6 Beta - Lite • Có trí nhớ', style: TextStyle(fontSize: 10, color: Colors.white54)),
           ])),
-          IconButton(tooltip: 'Lịch sử chat', onPressed: _showChats, icon: const Icon(Icons.history_rounded, color: Color(0xFFFF8295))),
+          IconButton(tooltip: 'Lịch sử chat', onPressed: _showChats, icon: const Icon(Icons.history_rounded, color: Color(0xFF83B5FF))),
           IconButton(tooltip: 'Chat mới', onPressed: _newChat, icon: const Icon(Icons.add_comment_outlined, color: Colors.white70)),
         ]),
       ),
@@ -532,7 +504,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
         child: _messages.isEmpty
             ? const Center(child: Padding(padding: EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.auto_awesome_rounded, color: Color(0xFFFF8295), size: 34),
+                  Icon(Icons.auto_awesome_rounded, color: Color(0xFF83B5FF), size: 34),
                   SizedBox(height: 12),
                   Text('Bạn muốn hỏi điều gì?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   SizedBox(height: 5),
@@ -597,7 +569,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: const Color(0xFF282D38)),
                         child: _pendingAttachments[i]['mime']!.startsWith('image/')
                             ? Image.memory(base64Decode(_pendingAttachments[i]['data']!), fit: BoxFit.cover)
-                            : const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFFF8295), size: 30),
+                            : const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF83B5FF), size: 30),
                       ),
                       Positioned(right: 0, top: 0, child: GestureDetector(
                         onTap: () => setState(() => _pendingAttachments.removeAt(i)),
@@ -615,7 +587,7 @@ class _AiChatWidgetState extends State<AiChatWidget> {
                   side: BorderSide(color: _accent.withOpacity(.55)),
                   shape: const CircleBorder(),
                 ),
-                child: const Icon(Icons.attach_file_rounded, color: Color(0xFFFF8295), size: 21),
+                child: const Icon(Icons.attach_file_rounded, color: Color(0xFF83B5FF), size: 21),
               )),
               const SizedBox(width: 8),
               Expanded(child: TextField(
@@ -677,7 +649,7 @@ class _TikTokInlinePreviewState extends State<_TikTokInlinePreview> {
         if (_ready) VideoPlayer(_controller)
         else if (widget.cover.isNotEmpty) Image.network(widget.cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF252936)))
         else Container(color: const Color(0xFF252936)),
-        if (!_ready) const Center(child: CircularProgressIndicator(color: Color(0xFFFF365D)))
+        if (!_ready) const Center(child: CircularProgressIndicator(color: Color(0xFF3478F6)))
         else Center(child: IconButton.filledTonal(
           onPressed: () => setState(() => _controller.value.isPlaying ? _controller.pause() : _controller.play()),
           icon: Icon(_controller.value.isPlaying ? Icons.pause : Icons.play_arrow, size: 32),
@@ -727,10 +699,10 @@ class _VideoAttachmentDialogState extends State<_VideoAttachmentDialog> {
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
           ]),
           if (_ready) AspectRatio(aspectRatio: _controller.value.aspectRatio, child: VideoPlayer(_controller))
-          else const SizedBox(height: 190, child: Center(child: CircularProgressIndicator(color: Color(0xFFFF365D)))),
+          else const SizedBox(height: 190, child: Center(child: CircularProgressIndicator(color: Color(0xFF3478F6)))),
           if (_ready) IconButton(
             onPressed: () => setState(() => _controller.value.isPlaying ? _controller.pause() : _controller.play()),
-            icon: Icon(_controller.value.isPlaying ? Icons.pause_circle : Icons.play_circle, size: 34, color: const Color(0xFFFF8295)),
+            icon: Icon(_controller.value.isPlaying ? Icons.pause_circle : Icons.play_circle, size: 34, color: const Color(0xFF83B5FF)),
           ),
         ]),
       ),

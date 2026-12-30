@@ -13,7 +13,7 @@ class HistoryWidget extends StatefulWidget {
 }
 
 class _HistoryWidgetState extends State<HistoryWidget> {
-  static const _accent = Color(0xFFFF365D);
+  static const _accent = Color(0xFF3478F6);
   late final Box historyBox;
   late final Box chatHistoryBox;
   final TextEditingController _search = TextEditingController();
@@ -136,8 +136,8 @@ class _HistoryWidgetState extends State<HistoryWidget> {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         filled: true, fillColor: const Color(0xFF171A22),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: Color(0x66FF7188))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: Color(0x66FF7188))),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: Color(0x663478F6))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: Color(0x663478F6))),
       ),
     )),
     SizedBox(height: 43, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), children: [
@@ -191,7 +191,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                 Container(width: 42, height: 42, decoration: BoxDecoration(
                   color: _accent.withOpacity(.12), shape: BoxShape.circle,
                   border: Border.all(color: _accent.withOpacity(.3))),
-                  child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFF8295), size: 20)),
+                  child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF83B5FF), size: 20)),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text((session['title'] ?? 'Cuộc trò chuyện mới').toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -201,7 +201,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                     style: const TextStyle(color: Colors.white54, fontSize: 11)),
                 ])),
                 IconButton(tooltip: 'Đổi tên', onPressed: () => _renameChat(entry.key, session),
-                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFFF8295), size: 19)),
+                  icon: const Icon(Icons.edit_outlined, color: Color(0xFF83B5FF), size: 19)),
                 IconButton(tooltip: 'Xóa', onPressed: () => _deleteChat(entry.key, session),
                   icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54, size: 20)),
               ]),
@@ -211,7 +211,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
                 label: const Text('MỞ CUỘC TRÒ CHUYỆN'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF8295),
+                  foregroundColor: const Color(0xFF83B5FF),
                   side: BorderSide(color: _accent.withOpacity(.38)),
                   shape: const StadiumBorder(),
                 ),
@@ -227,7 +227,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
     borderRadius: BorderRadius.circular(25),
     onTap: () => setState(() => _tab = index),
     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(icon, size: 16, color: _tab == index ? const Color(0xFFFF8295) : Colors.white54),
+      Icon(icon, size: 16, color: _tab == index ? const Color(0xFF83B5FF) : Colors.white54),
       const SizedBox(width: 7),
       Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
         color: _tab == index ? Colors.white : Colors.white54)),

@@ -2,7 +2,6 @@ import 'package:downloader_app/models/History.dart';
 import 'package:downloader_app/screens/main_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:downloader_app/services/supabase_service.dart';
 import 'package:hive_flutter/adapters.dart';
 
 Future<void> main() async {
@@ -13,12 +12,6 @@ Future<void> main() async {
   await Hive.openBox('chatHistoryBox');
   await Hive.openBox('guestTransferBox');
   await Hive.openBox('appMetaBox');
-  try {
-    await SupabaseService.initialize();
-    await SupabaseService.ensureGuestSession();
-    await SupabaseService.completePendingGuestTransfer();
-  } catch (_) {}
-  await SupabaseService.clearExpiredGuestLocalData();
   runApp(const MyApp());
 }
 
@@ -27,19 +20,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFFF365D);
+    const accent = Color(0xFF3478F6);
     final colors = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: Brightness.dark,
     ).copyWith(
       primary: accent,
-      secondary: const Color(0xFFFF8295),
+      secondary: const Color(0xFF83B5FF),
       surface: const Color(0xFF171A22),
-      error: const Color(0xFFFF667A),
+      error: const Color(0xFF7CAEFF),
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'LoadTik',
+      title: 'Multipurpose Tool',
       themeMode: ThemeMode.dark,
       theme: ThemeData(
         useMaterial3: true,

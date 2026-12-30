@@ -6,10 +6,10 @@ class BottomNavigation extends StatelessWidget {
   final ValueChanged<int> setPage;
   const BottomNavigation({super.key, required this.currentIndex, required this.setPage});
 
-  static const _accent = Color(0xFFFF365D);
+  static const _accent = Color(0xFF3478F6);
   static const _items = <(IconData, String)>[
     (Icons.home_rounded, 'Home'),
-    (Icons.download_rounded, 'LoadTik'),
+    (Icons.download_rounded, 'TikTube'),
     (Icons.history_rounded, 'History'),
     (Icons.auto_awesome_rounded, 'AI'),
     (Icons.motion_photos_on_rounded, 'Live Photo'),

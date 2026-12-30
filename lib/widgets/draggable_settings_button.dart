@@ -40,10 +40,10 @@ class _DraggableSettingsButtonState extends State<DraggableSettingsButton> {
             width: _size, height: _size,
             decoration: BoxDecoration(
               color: const Color(0xFF191C25), shape: BoxShape.circle,
-              border: Border.all(color: const Color(0x88FF365D)),
-              boxShadow: [BoxShadow(color: const Color(0xFFFF365D).withOpacity(_dragging ? .25 : .12), blurRadius: _dragging ? 20 : 12)],
+              border: Border.all(color: const Color(0x883478F6)),
+              boxShadow: [BoxShadow(color: const Color(0xFF3478F6).withOpacity(_dragging ? .25 : .12), blurRadius: _dragging ? 20 : 12)],
             ),
-            child: const Icon(Icons.settings_outlined, color: Color(0xFFFF8295), size: 20),
+            child: const Icon(Icons.settings_outlined, color: Color(0xFF83B5FF), size: 20),
           ),
         )),
       ]);

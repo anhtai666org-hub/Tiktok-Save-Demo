@@ -73,7 +73,7 @@ if manifest.exists():
         "display": "standalone",
         "orientation": "portrait-primary",
         "background_color": "#090A0F",
-        "theme_color": "#FF365D",
+        "theme_color": "#3478F6",
         "prefer_related_applications": False,
         "icons": [
             {"src": "icons/loadtik-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
